@@ -60,7 +60,7 @@ css=css.replace('url(AERO_BG)','var(--aero)').replace('url(CRYPT_BG)','var(--cry
 js=json.dumps(L,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 import time;V=int(time.strftime('%Y%m%d'))*10+int(os.environ.get('LV','1'))
 h=R('index.html');lo=json.loads(R('logo.json'));h=h.replace('/*LOGO*/',lo['L']).replace('/*ICON*/',lo['F'])
-for a,c in(('/*CSS*/',css),('/*LIB*/','let LISTV='+str(V)+',LIB='+js+';let PIX='+open('pix.json').read()+';let TILE='+open('tile.json').read()+';const FLAGS='+open('flag/flags.json').read()+';'),('/*CH*/',R('channels.js').replace('const GROUPS','let GROUPS',1).replace('const CHANNELS','let CHANNELS',1)+'\n'+R('boot.js')),('<!--LEGAL-->',R('legal.html')),('/*APP*/',R('log.js')+'\n'+R('app.js')),('/*OWN*/',R('own.js')+'\n'+R('react.js')+'\n'+R('plus.js')+'\n'+R('look.js')+'\n'+R('account.js')),('/*START*/',R('start.js'))):h=h.replace(a,c)
+for a,c in(('/*CSS*/',css),('/*LIBJ*/',js),('/*LIB*/','let LISTV='+str(V)+',LIB=JSON.parse(document.getElementById("lib").textContent);document.getElementById("lib").remove();let PIX='+open('pix.json').read()+';let TILE='+open('tile.json').read()+';const FLAGS='+open('flag/flags.json').read()+';'),('/*CH*/',R('channels.js').replace('const GROUPS','let GROUPS',1).replace('const CHANNELS','let CHANNELS',1)+'\n'+R('boot.js')),('<!--LEGAL-->',R('legal.html')),('/*APP*/',R('log.js')+'\n'+R('app.js')),('/*OWN*/',R('own.js')+'\n'+R('react.js')+'\n'+R('plus.js')+'\n'+R('look.js')+'\n'+R('account.js')),('/*START*/',R('start.js'))):h=h.replace(a,c)
 os.makedirs('out',exist_ok=True);open('out/FTV.html','w').write(h)
 import re as r2
 keys=set(r2.findall(r"^ +\[\d+, '(\w+)'",R('channels.js'),flags=r2.M))

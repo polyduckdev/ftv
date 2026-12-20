@@ -1,4 +1,4 @@
-const VER = '1.3.1';
+const VER = '1.3.2';
 /* FTV – Programm-Logik. Alles läuft im Browser, kein Server nötig. */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, tv = $('#tv'), VID = $$('.vid'); let v = VID[0];
@@ -117,9 +117,9 @@ function load() {
   const me = cur, u = srcUrl(me.it), st = noLive(me.it) ? 0 : me.live ? liveOff() : me.start; pMute(muted || !unlocked); v.volume = 1; if (hls) { hls.destroy(); hls = null }
   if (!WEB && /^yt/.test(me.it.k || '')) { unembed(); noise(true); note('This channel comes from YouTube.', 'YouTube doesn’t play inside a local file. Use the FTV app, or open the video directly.', false, me.it.u); return }
   if (isEmb(me.it)) { embed(me.it, st); dogT = setTimeout(() => me === cur && !E.ok && fail(), 25000); return } unembed();
-  take(u, me);
+  const pre = VID.some(x => x !== v && x._u === u && x.readyState > 2); take(u, me); me.tol = pre ? 64 : 20;
   if (me.it.k === 'hls' && !v.canPlayType('application/vnd.apple.mpegurl')) { hlsLib().then(H => { if (me !== cur) return; v._u = ''; hls = new H(); hls.on(H.Events.ERROR, (_, d) => d.fatal && me === cur && fail()); hls.loadSource(u); hls.attachMedia(v) }).catch(() => me === cur && fail()) } else if (v._u !== u || v.error) { v._u = u; v.src = u; v.load() }
-  const meta = () => { if (me !== cur || E.on) return; const D = v.duration; if (!isFinite(D)) return; learn(D); const t = Math.min(noLive(me.it) ? 0 : me.live ? liveOff() : st, D - 2); if (Math.abs(v.currentTime - t) > (me.live ? 20 : 1)) v.currentTime = Math.max(0, t) };
+  const meta = () => { if (me !== cur || E.on) return; const D = v.duration; if (!isFinite(D)) return; learn(D); const t = Math.min(noLive(me.it) ? 0 : me.live ? liveOff() : st, D - 2); if (Math.abs(v.currentTime - t) > (me.live ? me.tol : 1)) v.currentTime = Math.max(0, t) };
   v.onloadedmetadata = meta; if (v.readyState > 0) meta(); warmSoon();
   const p = v.play(); p && p.catch(e => { if (e.name === 'NotAllowedError' && me === cur) { v.muted = true; v.play().catch(() => { }); paintSound() } });
   clearTimeout(dogT); dogT = setTimeout(() => me === cur && fail(), 25000);
@@ -132,18 +132,32 @@ function take(u, me) {                            // Player mit diesem Band hole
   const t = w || (v._u === u ? v : VID.filter(x => x !== v).sort((a, b) => near(b) - near(a))[0] || v); if (t !== v) { v.pause(); v.muted = true; v.onloadedmetadata = null; const m = v.style.transform; v.style.transform = ''; v = t; VID.forEach(x => x.classList.toggle('on', x === v)) }
   v._n = me.ch.i; v.volume = 1; pMute(muted || !unlocked);
 }
-function cool() { clearTimeout(warmT); for (const x of VID) if (x !== v && x._u) { x._u = ''; x._n = null; x.onloadedmetadata = null; x.removeAttribute('src'); x.load() } }
+const drop = x => { x._u = ''; x._n = null; x.onloadedmetadata = null; x.removeAttribute('src'); x.load() };
+function cool() { clearTimeout(warmT); for (const x of VID) if (x !== v && x._u) drop(x) }
 function warmSoon(ms = 1500) { clearTimeout(warmT); warmT = setTimeout(warm, ms) }
+/* Reihenfolge: erst das sichtbare Bild, dann der nächste Sender, und erst wenn der fertig ist, der davor */
+let warmPause = 0, hicc = [], dropQ = null;
+const ahead = x => { const b = x.buffered, t = x.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .5 && b.end(i) > t) return b.end(i) - t; return 0 };
+const filled = (x, s) => x.readyState > 2 && (ahead(x) >= s || ahead(x) > 2 && (x.networkState === 1 || x.currentTime + ahead(x) > x.duration - 2));
+function hiccup(why) {                            // Bild stockt: Vorladen sofort abbrechen, bei Wiederholung länger aussetzen
+  const n = Date.now(); hicc = hicc.filter(t => n - t < 18e4).concat(n); cool(); warmPause = n + (hicc.length > 2 ? 18e5 : hicc.length > 1 ? 3e5 : 45e3); log('warm', `paused, ${why}, ${hicc.length}x`); warmSoon(warmPause - n + 500)
+}
 function warm() {
-  const c = navigator.connection; if (!S.warm || warmBad > 5 || document.hidden || CH.length < 3 || c?.saveData || c?.type === 'cellular' || document.body.classList.contains('asleep')) return cool();
-  if (!E.on && !v.paused) { const b = v.buffered, t = v.currentTime; let a = 0; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .5 && b.end(i) > t) a = b.end(i) - t; if (v.readyState < 3 || a < 6 && t + a < v.duration - 2) return warmSoon(1500) }   // erst das laufende Bild absichern
-  const now = Date.now(), N = CH.length, want = [zapDir, -zapDir].map(d => { const c = CH[(cur.ch.i + d + N) % N], a = onAir(c, now); return { c, a, u: srcUrl(a.it) } }).filter(w => !isEmb(w.a.it) && !w.a.it.k && !w.a.it.own), free = VID.filter(x => x !== v && !want.some(w => w.u === x._u));
-  for (const w of want) {
-    let x = VID.find(x => x !== v && x._u === w.u); const at = () => (Date.now() - w.a.s + w.a.off - (now - w.a.s)) / 1000 + 5;
-    if (!x) { x = free.pop(); if (!x) continue; x._u = w.u; x.muted = true; x.preload = 'auto'; x.onloadedmetadata = () => { if (x !== v && x._u === w.u && isFinite(x.duration)) x.currentTime = clamp(at(), 0, Math.max(0, x.duration - 2)) }; x.src = w.u; x.load() }
-    else if (x.readyState > 0 && Math.abs(x.currentTime - at()) > 22) x.currentTime = clamp(at(), 0, Math.max(0, x.duration - 2)); x._n = w.c.i; x.pause()
+  const c = navigator.connection, now = Date.now(); if (!S.warm || warmBad > 5 || document.hidden || CH.length < 3 || c?.saveData || c?.type === 'cellular' || document.body.classList.contains('asleep')) return cool();
+  if (now < warmPause) return warmSoon(warmPause - now + 500);
+  if (!E.on) {
+    if (v.paused || !filled(v, isTV ? 25 : 10)) return warmSoon(2000);
+    const q = v.getVideoPlaybackQuality?.(); if (q) { const o = dropQ && dropQ.v === v ? dropQ : null, t = q.totalVideoFrames - (o?.t || 0), d = q.droppedVideoFrames - (o?.d || 0); dropQ = { v, t: q.totalVideoFrames, d: q.droppedVideoFrames }; if (o && t > 60 && d / t > .2 && VID.some(x => x !== v && x._u)) return hiccup('frames dropped') }
   }
-  warmSoon(8000);
+  const N = CH.length, want = [zapDir, -zapDir].map(d => { const c = CH[(cur.ch.i + d + N) % N], a = onAir(c, now); return { c, a, u: srcUrl(a.it) } }).filter(w => !isEmb(w.a.it) && !w.a.it.k && !w.a.it.own);
+  for (const x of VID) if (x !== v && x._u && !want.some(w => w.u === x._u)) drop(x);
+  for (const w of want) {
+    let x = VID.find(x => x !== v && x._u === w.u); const at = () => (Date.now() - w.a.s + w.a.off - (now - w.a.s)) / 1000 + 20;
+    if (!x) { x = VID.find(x => x !== v && !x._u); if (!x) break; x._u = w.u; x._n = w.c.i; x._t = now; x.muted = true; x.preload = 'auto'; x.onloadedmetadata = () => { if (x !== v && x._u === w.u && isFinite(x.duration)) x.currentTime = clamp(at(), 0, Math.max(0, x.duration - 2)) }; x.src = w.u; x.load(); break }
+    x._n = w.c.i; if (x.readyState > 0 && Math.abs(x.currentTime - at()) > 62) { x.currentTime = clamp(at(), 0, Math.max(0, x.duration - 2)); break }
+    if (x.readyState < 3 && now - x._t < 40000) break;      // erst fertig laden, dann der andere
+  }
+  warmSoon(VID.filter(x => x !== v && x._u && x.readyState > 2).length >= want.length ? 8000 : 2000);
 }
 VID.forEach(x => x.addEventListener('error', () => { if (x !== v && x._u) { if (++warmBad === 6) log('warm', 'preloading switched off after 6 errors'); x._u = ''; x._n = null } }));
 function fail() {
@@ -157,10 +171,11 @@ document.addEventListener('securitypolicyviolation', e => { if (/media|default/.
 onV('error', () => { if (v.getAttribute('src') && v._u) setTimeout(() => { if (!offline) fail() }, 50) });
 onV('playing', () => {
   clearTimeout(dogT); fails = 0; offline = false; $('#note').hidden = true; noise(false); paintSound(); paintNow();
-  if (cur.live && !noLive(cur.it) && Math.abs(v.currentTime - liveOff()) > 25 && liveOff() < v.duration) v.currentTime = liveOff() + 1;
+  if (cur.live && !noLive(cur.it) && Math.abs(v.currentTime - liveOff()) > (cur.ran ? 240 : Math.max(25, cur.tol || 0)) && liveOff() < v.duration) v.currentTime = liveOff() + 1; cur.ran = true;   // nach einem Hänger weiterspielen statt vorzuspringen
 });
 const logVid = why => { const i = cur.it, d = i.own ? 'own link at ' + (() => { try { return new URL(i.u).host } catch { return '?' } })() : (i.k ? i.k + ':' : 'ia:') + i.id + (i.k ? '' : '/' + i.f); log('video', `ch ${cur.ch.num} ${d} ${why || (E.on ? 'player ' + (window.ytErr ?? 'timeout') : v.error ? 'code ' + v.error.code + ' ' + (v.error.message || '') : 'timeout, ready ' + v.readyState + ' net ' + v.networkState)} at ${Math.round(cur.live ? liveOff() : cur.start || 0)}s`); window.ytErr = undefined };
 let slowT; onV('waiting', () => { const me = cur, t = Date.now(); clearTimeout(slowT); slowT = setTimeout(() => { if (me === cur && !E.on && v.readyState < 3 && !v.paused) log('slow', `ch ${cur.ch.num} ia:${cur.it.own ? 'own' : cur.it.id} waiting over 8s`) }, 8000) });
+onV('waiting', () => { if (cur.ran && !v.seeking) hiccup('buffering') });
 let stallT; onV('waiting', () => { clearTimeout(stallT); stallT = setTimeout(() => { if (v.readyState < 3 && !v.paused) tv.classList.add('busy') }, 500) });
 ['playing', 'timeupdate'].forEach(e => onV(e, () => { clearTimeout(stallT); tv.classList.remove('busy') }));
 /* Programm überspringen: spielt den nächsten angekündigten Titel sofort von vorn, danach geht es der Reihe nach weiter */
@@ -192,6 +207,7 @@ function noise(on) { if (on) nT = performance.now(); const go = () => { if (nOn 
 const TINT = { glas: [.86, .94, 1], aero: [.75, .95, 1], fantasy: [.9, 1, .72] };
 const snap = document.createElement('canvas'); snap.width = nc.width; snap.height = nc.height; const sx = snap.getContext('2d'); let fx = 'snow', lastFx = '', hasSnap = false;
 function chooseFx() {                             // Meist kurzes Rauschen, ab und zu ein Receiver-Aussetzer
+  if (S.eco) { hasSnap = false; fx = 'snow'; return }
   hasSnap = false; try { if (!E.on && v.readyState > 1) { sx.drawImage(v, 0, 0, snap.width, snap.height); hasSnap = true } } catch { }
   const r = Math.random(); let k = r < .58 ? 'snow' : r < .74 ? 'blocks' : r < .86 ? 'roll' : r < .95 ? 'blue' : 'line'; if (!hasSnap && k !== 'blue') k = 'snow'; if (k !== 'snow' && k === lastFx) k = 'snow'; fx = lastFx = k
 }
@@ -212,7 +228,7 @@ let dT = 0; function drawNoise(t) {
 /* Umgebungslicht: das laufende Bild färbt die Oberfläche */
 const am = $('#ambi'), ax = am.getContext('2d'), rf = $('#reflect'), rx = rf.getContext('2d'); let aT = 0;
 function drawAmbi(t) {
-  if (t - aT < (S.eco ? 900 : 110)) return; aT = t; const img = tv.classList.contains('static') ? null : v; if (!img || v.readyState < 2) return;
+  if (t - aT < (S.eco ? 5000 : 110) || S.eco && full) return; aT = t; const img = tv.classList.contains('static') ? null : v; if (!img || v.readyState < 2) return;
   try { ax.globalAlpha = S.eco ? .6 : .16; ax.drawImage(v, 0, 0, am.width, am.height); if (S.theme === 'aero' && !full) { rx.drawImage(v, 0, 0, rf.width, rf.height) } } catch { }
 }
 
@@ -228,8 +244,8 @@ function chips() {
   if (OWN.length) g.splice(2, 0, ['own', 'My channels', CH.filter(c => c.group === 'own').length]); $('#chips').innerHTML = g.map(([k, n, c]) => `<button class="chip f" data-g="${k}" aria-pressed="${k === group}">${n}<small>${c}</small></button>`).join('') + `<button class="chip f add" data-act="own">${ico('plus')}New channel</button>`;
 }
 function build(keep) {
-  compact = innerWidth < 760 || innerWidth < 1000 && innerHeight > innerWidth; document.body.classList.toggle('compact', compact); const L = list(); if (!view) view = viewTo = nowView(); t0 = viewTo - 2 * HALF * 2; ppm = compact ? 0 : Math.max(4.6, (grid.clientWidth - chW()) / 150);
-  const end = viewTo + 5.5 * 60 * MIN, now = Date.now();
+  compact = innerWidth < 760 || innerWidth < 1000 && innerHeight > innerWidth; document.body.classList.toggle('compact', compact); const L = list(); if (!view) view = viewTo = nowView(); t0 = viewTo - (S.eco ? 1 : 2) * 2 * HALF; ppm = compact ? 0 : Math.max(4.6, (grid.clientWidth - chW()) / 150);
+  const end = viewTo + (S.eco ? 3.5 : 5.5) * 60 * MIN, now = Date.now();
   rowsEl.innerHTML = L.length ? L.map((c, r) => {
     let lane;
     if (compact) { const b = blockAt(c, now); lane = `<button class="seg f now" data-c="${c.num}" data-s="${b.s}"><b>${esc(c.name)}<em>${c.num}</em></b><small>${esc(cur?.sk && cur.ch === c ? cur.it.t : blockTitle(b))}</small><i class="bar"><i style="transform:scaleX(${(now - b.s) / (b.e - b.s)})"></i></i></button>` }
@@ -246,9 +262,11 @@ function seg(c, b, now) {
 function place() {                                // Zeitachse verschieben
   if (compact) return; const x = -(view - t0) / MIN * ppm; rowsEl.style.setProperty('--x', x + 'px'); ruler.style.setProperty('--x', x + 'px');
   const nx = (Date.now() - view) / MIN * ppm, nl = $('#nowline'); nl.style.transform = `translateX(${nx}px)`; nl.style.opacity = nx >= 0 && nx < grid.clientWidth - chW() ? 1 : 0;
-  for (const s of $$('.seg', rowsEl)) { const l = s.offsetLeft + x, w = s.offsetWidth; if (l < 0 && l + w > 0) s.firstElementChild.style.transform = `translateX(${Math.min(-l, Math.max(0, w - 90))}px)`; else if (s.firstElementChild.style.transform) s.firstElementChild.style.transform = '' }
+  const rh = rows[0]?.offsetHeight + 6 || 60, r0 = Math.max(0, (grid.scrollTop / rh | 0) - 3), seen = rows.slice(r0, r0 + (grid.clientHeight / rh | 0) + 8);
+  for (const s of seen.flatMap(r => $$('.seg', r))) { const l = s.offsetLeft + x, w = s.offsetWidth; if (l < 0 && l + w > 0) s.firstElementChild.style.transform = `translateX(${Math.min(-l, Math.max(0, w - 90))}px)`; else if (s.firstElementChild.style.transform) s.firstElementChild.style.transform = '' }
 }
-function shift(to) { const lo = nowView(), hi = lo + 24 * 36e5; viewTo = clamp(to, lo, hi); if (viewTo - t0 < HALF || viewTo + 2.6 * 36e5 > t0 + 7 * 36e5 || viewTo === lo) { const k = sel && { c: sel.dataset.c, s: sel.dataset.s }, st = grid.scrollTop; build(true); grid.scrollTop = st; if (k) pick($(`.seg[data-c="${k.c}"][data-s="${k.s}"]`), true) } $('#jump').classList.toggle('show', viewTo > lo) }
+function shift(to) { const lo = nowView(), hi = lo + 24 * 36e5; viewTo = clamp(to, lo, hi); if (viewTo - t0 < HALF || viewTo + 2.6 * 36e5 > t0 + (S.eco ? 4 : 7) * 36e5 || viewTo === lo) { const k = sel && { c: sel.dataset.c, s: sel.dataset.s }, st = grid.scrollTop; build(true); grid.scrollTop = st; if (k) pick($(`.seg[data-c="${k.c}"][data-s="${k.s}"]`), true) } $('#jump').classList.toggle('show', viewTo > lo) }
+let plT = 0; grid.addEventListener('scroll', () => { if (!compact && !plT) plT = setTimeout(() => { plT = 0; if (!full) place() }, 90) }, { passive: true });
 function markRow() { rows.forEach(r => r.classList.toggle('tuned', cur && +r.dataset.n === cur.ch.num)) }
 
 /* Fokus: ein einziger Lichtrahmen gleitet von Element zu Element */
@@ -476,11 +494,12 @@ function setTheme(n, b) {
 let pt = 0; function loop(t) {
   const dt = Math.min(.05, (t - pt) / 1000 || .016); pt = t; glideTick(dt); if (nOn) drawNoise(t); drawAmbi(t);
   if (scrollTo != null) { const d = scrollTo - grid.scrollTop; if (Math.abs(d) < 1) { grid.scrollTop = scrollTo; scrollTo = null } else grid.scrollTop += Math.sign(d) * Math.max(1, Math.abs(d) * Math.min(1, dt * 15)) }
-  if (!compact && view !== viewTo) { const d = viewTo - view; view = calm || Math.abs(d) < 4000 ? viewTo : view + d * Math.min(1, dt * 13); place() } requestAnimationFrame(loop)
+  if (!compact && view !== viewTo) { const d = viewTo - view; view = calm || Math.abs(d) < 4000 ? viewTo : view + d * Math.min(1, dt * 13); place() }
+  if (S.eco && full && !nOn) setTimeout(() => requestAnimationFrame(loop), 300); else requestAnimationFrame(loop)
 }
 let minute = 0; function tick() {
   const n = Date.now(); $('#clock').textContent = hm(n); if (full && S.fsclock) $('#corner time').textContent = hm(n); if (full) paintBar();
-  if (cur?.live && !noLive(cur.it) && n >= cur.e && !tv.classList.contains('static')) { if (cur.parts > 1 || cur.ad || pTime() > pDur() - 1 || n > cur.e + 20000) setCur(cur.ch, { fast: true }) }
+  if (cur?.live && !noLive(cur.it) && n >= cur.e && !tv.classList.contains('static')) { if (cur.parts > 1 || cur.ad || pTime() > pDur() - 1 || n > cur.e + 20000 + clamp(liveOff() - pTime(), 0, 240) * 1000) setCur(cur.ch, { fast: true }) }
   for (const r of remind.slice()) if (n > r.s - 45000) { remind.splice(remind.indexOf(r), 1); saveRemind(); if (byNum(r.n) && n < r.s + 10 * MIN) { toast(`Coming up on ${byNum(r.n)?.name}: ${r.t}`, ['Switch', () => { setCur(byNum(r.n), { fast: true }); if (full) { dial(0); osd(true) } }]); snd('ok') } }
   if (sleep.at) { const L = sleep.at - n; if (L < 20000) pVol(clamp(L / 20000, 0, 1)); if (L <= 0) { sleep = { at: 0, i: 0 }; pPause(); document.body.classList.add('asleep'); $$('[data-act=sleep]').forEach(b => b.classList.remove('on')) } }
   const m = n / MIN | 0; if (m !== minute) { minute = m; if (!full && !$('.sheet.open')) { const k = sel && grid.contains(sel) ? { c: sel.dataset.c, s: sel.dataset.s } : null, st = grid.scrollTop, atNow = viewTo < nowView(); if (atNow) view = viewTo = nowView(); build(true); grid.scrollTop = st; if (k) { const e = $(`.${k.s ? 'seg' : 'chan'}[data-c="${k.c}"]${k.s ? `[data-s="${k.s}"]` : ''}`) || $(`.row[data-n="${k.c}"] .now`); if (e) { $('#info').dataset.k = ''; pick(e, true) } } } }

@@ -293,3 +293,6 @@ body:has(#tv.static) #corner{opacity:0}
 .compact.mini #stage{display:grid;grid-template-columns:min(44%,200px) minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:0}.compact.mini #slot{width:100%}.compact.mini #info{margin:0;cursor:pointer}.compact.mini #acts,.compact.mini #nextRow,.compact.mini .when{display:none}.compact.mini #info h2{font-size:1.08em;-webkit-line-clamp:2}.compact.mini .who{font-size:.88em;white-space:nowrap;overflow:hidden}.compact.mini .who .see{display:none}.compact.mini .who .badge{width:24px;height:24px}
 [data-theme=aero] .compact.mini #stage{padding:7px 7px 2px}[data-theme=fantasy] .compact.mini #stage{padding:16px 0 10px 18px;gap:26px}[data-theme=fantasy] .compact.mini #info{margin:0}
 #osd .bottom{touch-action:none}
+
+/* Schwache Geräte (Fire TV Stick): im Vollbild nur das Video, sonst nichts zeichnen */
+.eco .full #scene{display:none}.eco body.full{background:#000}.full #tv{will-change:auto}.eco .full #tv .screen,.eco .full .vid{border-radius:0;transition:none;filter:none}.eco:not(:has(.compact)) .row{content-visibility:auto;contain-intrinsic-size:auto calc(var(--u)*3.35)}.eco .settle .vid{animation:none}.eco .btn,.eco .seg,.eco .chip,.eco .chan{transition:none}
