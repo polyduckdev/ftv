@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="FTV plays old TV recordings, cartoons, anime and films on {{N}} channels around the clock.">
+<title>FTV, old TV around the clock</title>
+<link rel="icon" href="favicon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Hanken;src:url(hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--h:40;--ink:#241a4d;--soft:#3d3169;--page:hsl(var(--h) 92% 70%);--pale:hsl(var(--h) 100% 93%);--go:#ff5a1f;--goink:#2a0d00}
+.dark{--ink:#f5f0ff;--soft:#cfc4ee;--page:hsl(var(--h) 42% 15%);--pale:hsl(var(--h) 38% 21%);color-scheme:dark}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:400 18px/1.55 Hanken,system-ui,sans-serif;color:var(--ink);background:var(--page);transition:background-color .6s}
+a{color:inherit}img{display:block}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:8px}
+header{display:flex;align-items:center;gap:26px;padding:18px clamp(18px,5vw,72px)}.logo{margin-right:auto}.logo img{height:58px;width:auto}
+header a:not(.logo),#dark{font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}header a:not(.logo):hover,#dark:hover{text-decoration:underline;text-underline-offset:5px}
+h1,h2,h3{font-family:Fredoka,Hanken,sans-serif;font-weight:700;line-height:1.02;text-wrap:balance}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(24px,5vw,80px);align-items:center;padding:8px clamp(18px,5vw,72px) clamp(48px,7vw,96px);max-width:1500px;margin:auto}
+h1{font-size:clamp(46px,6.6vw,104px);letter-spacing:-.015em}.hero p{font-size:clamp(18px,1.5vw,22px);max-width:34em;margin:22px 0 30px}
+.go{display:flex;flex-wrap:wrap;gap:14px}.b{display:inline-flex;align-items:center;min-height:58px;padding:0 28px;border-radius:18px;font:700 20px/1 Fredoka,sans-serif;text-decoration:none;background:var(--pale);transition:transform .15s}.b.main{background:var(--go);color:var(--goink)}.b:hover{transform:translateY(-2px)}.b:active{transform:scale(.97)}
+.set{position:relative;width:min(100%,620px);margin:auto}.set>img{width:100%;height:auto}
+.scr{position:absolute;left:6.8%;width:70.2%;top:36.9%;height:46.2%;border-radius:9%/13%;overflow:hidden;display:grid;place-items:center;text-decoration:none}.scr img{height:72%;width:auto;filter:drop-shadow(0 8px 12px #0006)}.scr b{position:absolute;right:6%;top:6%;font:700 clamp(18px,2.4vw,34px)/1 Fredoka,monospace;color:#7dff8a;text-shadow:0 0 10px #35ff5a88}.scr canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;image-rendering:pixelated}.scr.n canvas{opacity:1}.scr.n img{opacity:0}
+.knob{position:absolute;left:83.6%;width:12.4%;height:11.6%;border-radius:50%}.knob.u{top:37.1%}.knob.d{top:48.4%}.knob:hover{background:#fff3}.knob:active{background:#0003}
+.now{text-align:center;min-height:5.2em;margin-top:12px}.now h2{font-size:clamp(24px,2.3vw,34px)}.now p{margin:6px auto 0;font-size:17px;max-width:30em;color:var(--soft)}
+.zap{display:flex;justify-content:center;gap:10px;margin-top:6px}.zap button{font:700 17px/1 Fredoka,sans-serif;min-height:48px;padding:0 20px;border-radius:14px;background:var(--pale)}
+.sheet{background:var(--pale);transition:background-color .6s;padding:clamp(48px,7vw,104px) clamp(18px,5vw,72px)}.in{max-width:1356px;margin:auto}
+h2{font-size:clamp(34px,4.2vw,60px)}.lead{max-width:40em;margin:14px 0 0;font-size:19px}
+#wall{columns:4 260px;column-gap:44px;margin-top:44px}#wall section{break-inside:avoid;margin-bottom:38px}#wall h3{font-size:23px;margin-bottom:8px}#wall ul{list-style:none;padding:0}#wall a{display:flex;align-items:center;gap:13px;min-height:50px;text-decoration:none;font-weight:600;border-radius:12px}#wall a:hover span{text-decoration:underline;text-underline-offset:4px}#wall img{transition:transform .18s}#wall a:hover img{transform:scale(1.2) rotate(-5deg)}
+#get{padding:clamp(48px,7vw,104px) clamp(18px,5vw,72px)}.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,64px);margin-top:40px}.ways h3{font-size:28px;margin-bottom:12px}.ways ol{padding-left:1.3em}.ways li{margin:9px 0;padding-left:4px}.ways li::marker{font:700 18px Fredoka,sans-serif}.ways .b{margin-top:18px}code{font:600 .95em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.ways small{display:block;font-size:15.5px;margin-top:14px;color:var(--soft)}
+footer{padding:34px clamp(18px,5vw,72px) 44px;font-size:16px}footer .in{display:grid;gap:8px;max-width:1356px}footer p{max-width:76em}
+.legal{max-width:760px;padding:10px 22px 80px;margin:auto}.legal h1{font-size:clamp(40px,6vw,64px);margin-bottom:26px}.legal h2{font-size:25px;margin:32px 0 8px}.legal p{margin:10px 0}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:26px}.set{order:0;width:min(100%,440px)}header{gap:18px}header a.opt:not(.logo){display:none}.ways{grid-template-columns:minmax(0,1fr)}#wall{columns:2 150px;column-gap:20px}#wall a{font-size:16px;line-height:1.2;gap:10px}body{font-size:17px}.b{flex:1 1 auto;justify-content:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>try{if(localStorage.getItem('ftv.dark')==='1')document.documentElement.classList.add('dark')}catch(e){}document.documentElement.style.setProperty('--h',{{HUE}})</script>
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><img src="logo.webp" alt="FTV" width="66" height="64"></a>
+  <a class="opt" href="#channels">Channels</a><a href="#get">Get the app</a><a class="opt" href="legal.html">Legal</a>
+  <button id="dark" aria-pressed="false">Dark</button>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <h1>Old TV, on air around the clock</h1>
+      <p>Cartoons, anime, films and real recordings with the commercials still in. {{N}} channels run day and night, and everyone sees the same show at the same time.</p>
+      <div class="go"><a class="b main" href="tv/">Watch now</a><a class="b" href="#get">Get the app</a></div>
+    </div>
+    <div>
+      <div class="set">
+        <img src="tv.webp" alt="" width="655" height="632">
+        <a class="scr" id="scr" href="tv/#{{C0}}" aria-label="Watch this channel"><img src="ch/{{C0}}.webp" alt=""><b>{{C0}}</b><canvas width="96" height="62" aria-hidden="true"></canvas></a>
+        <button class="knob u" data-z="1" aria-label="Next channel"></button><button class="knob d" data-z="-1" aria-label="Previous channel"></button>
+      </div>
+      <div class="now" aria-live="polite"><h2 id="nm">{{N0}}</h2><p id="ds">{{D0}}</p></div>
+      <div class="zap"><button data-z="-1">Channel down</button><button data-z="1">Channel up</button></div>
+    </div>
+  </div>
+  <div class="sheet" id="channels"><div class="in">
+    <h2>{{N}} channels, {{H}} hours</h2>
+    <p class="lead">Tap one and it’s on. You can also build your own from links, or search the whole Internet Archive inside FTV.</p>
+    <div id="wall">{{WALL}}</div>
+  </div></div>
+  <div id="get"><div class="in">
+    <h2>Put it on your screen</h2>
+    <div class="ways">
+      <section><h3>Phone and tablet</h3><ol><li>Download the app on your Android device.</li><li>Open the file and allow your browser to install it when Android asks.</li><li>Updates install right over the old version. Your favorites stay.</li></ol><a class="b main" href="FTV.apk" download>Download FTV.apk</a><small>{{MB}} MB, version 1.2, Android 5.1 or newer</small></section>
+      <section><h3>Fire TV</h3><ol><li>Get the free app “Downloader” from the Amazon Appstore.</li><li>Open Settings, My Fire TV, Developer options, Install unknown apps, and switch Downloader on.</li><li>Type this address into Downloader: <code id="adr">polyduckdev.github.io/ftv/FTV.apk</code></li></ol><small>Is “Developer options” missing? Open My Fire TV, About, and press the stick’s name seven times. Sticks with Vega OS can’t install apps from outside the store.</small></section>
+      <section><h3>Computer and iPhone</h3><ol><li>Open FTV in your browser. There’s nothing to install.</li><li>Click into the picture once to switch the sound on.</li><li>Arrow keys change the channel in full screen.</li></ol><a class="b" href="tv/">Open in the browser</a></section>
+    </div>
+  </div></div>
+</main>
+<footer><div class="in"><p>FTV hosts no videos. They play straight from the Internet Archive, from YouTube or from websites you add yourself. The creator of FTV isn’t liable for their content. <a href="legal.html">About, liability and privacy</a></p><p>Emojis: Fluent Emoji by Microsoft, MIT license. FTV isn’t connected to any broadcaster.</p></div></footer>
+<script>
+const L={{HERO}},$=q=>document.querySelector(q),R=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let i=0,t=0;
+L.forEach(c=>{new Image().src=`ch/${c[0]}.webp`});
+function snow(){const c=$('#scr canvas'),x=c.getContext('2d'),d=x.createImageData(96,62);for(let k=0;k<d.data.length;k+=4){const n=Math.random()**2*230;d.data[k]=n*.92;d.data[k+1]=n*.94;d.data[k+2]=n;d.data[k+3]=255}x.putImageData(d,0,0)}
+function zap(s){i=(i+s+L.length)%L.length;const[n,a,d,h]=L[i],S=$('#scr');R.style.setProperty('--h',h);$('#nm').textContent=a;$('#ds').textContent=d;S.href='tv/#'+n;S.querySelector('b').textContent=n;S.querySelector('img').src=`ch/${n}.webp`;if(calm)return;S.classList.add('n');clearInterval(t);let k=0;snow();t=setInterval(()=>{if(++k>6){clearInterval(t);S.classList.remove('n')}else snow()},38)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)zap(+b.dataset.z)});
+const D=$('#dark'),paint=()=>{const o=R.classList.contains('dark');D.textContent=o?'Light':'Dark';D.setAttribute('aria-pressed',o)};paint();D.onclick=()=>{R.classList.toggle('dark');try{localStorage.setItem('ftv.dark',R.classList.contains('dark')?'1':'0')}catch(e){}paint()};
+if(/github\.io$/.test(location.host))$('#adr').textContent=(location.host+location.pathname).replace(/index\.html$/,'')+'FTV.apk';
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="glas">
+<head>
+<meta charset="utf-8">
+<title>FTV</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<link rel="icon" href="data:image/png;base64,/*ICON*/">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true"><canvas id="ambi" width="40" height="24"></canvas><div class="pic"></div><div class="live"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+
+<div id="app">
+  <header>
+    <h1><img src="data:image/webp;base64,/*LOGO*/" alt="FTV"></h1>
+    <nav>
+      <button class="btn f" data-act="search" data-i="search"><span>Search</span></button>
+      <button class="btn f" data-act="random" data-i="dice"><span>Surprise me</span></button>
+      <button class="btn f" data-act="sleep" data-i="moon"><span>Sleep</span></button>
+      <button class="btn f" data-act="look" data-i="brush"><span>Customize</span></button>
+      <button class="btn f" data-act="settings" data-i="gear"><span>Options</span></button>
+    </nav>
+    <time id="clock"></time>
+  </header>
+  <section id="stage">
+    <div id="slot"></div>
+    <div id="info">
+      <div id="what"></div>
+      <div id="acts">
+        <button class="btn main f" data-act="watch"></button>
+        <button class="btn f" data-act="begin" data-i="start"><span>From start</span></button>
+        <button class="btn f heart" data-act="fav" data-i="heart"><span>Favorite</span></button>
+        <button class="btn f" data-act="edit" data-i="edit" hidden><span>Edit</span></button>
+      </div>
+      <div id="nextRow"><button class="btn f" data-act="skip" data-i="skip" aria-label="Skip program"><span>Skip<span class="wide"> program</span></span></button><button class="btn f" data-act="live" data-i="live" hidden><span>Live</span></button><button class="f" id="nText" data-act="later" aria-label="What’s coming up, with reminders"></button></div>
+    </div>
+  </section>
+  <div id="langs" role="group" aria-label="Languages"></div>
+  <div id="chips" role="group" aria-label="Channel groups"></div>
+  <section id="panel">
+    <div id="grid">
+      <div id="ruler"><div class="clip"><div class="in"></div></div></div>
+      <div id="rows"></div>
+      <div id="nowclip"><div id="nowline"></div></div>
+    </div>
+    <button id="jump" class="btn" data-act="jump" data-i="live"><span>Back to now</span></button>
+  </section>
+</div>
+
+<div id="tv">
+  <canvas id="reflect" width="96" height="54" aria-hidden="true"></canvas>
+  <div class="frame" aria-hidden="true"></div>
+  <div class="screen">
+    <video class="vid on" playsinline preload="auto"></video><video class="vid" playsinline preload="auto" muted></video><video class="vid" playsinline preload="auto" muted></video>
+    <canvas id="noise" width="160" height="90" aria-hidden="true"></canvas>
+    <i class="spin" aria-hidden="true"></i>
+    <div id="note" role="status" hidden><b></b><p></p><button class="btn main f">Try again</button><a class="btn main f" id="noteLink" target="_blank" rel="noopener" hidden>Open on YouTube</a></div>
+    <button id="unmute" class="btn main" data-act="mute" data-i="mute"><span>Sound on</span></button>
+  </div>
+  <div class="over" aria-hidden="true"></div>
+  <div id="rx" aria-hidden="true"></div>
+  <div id="hit"></div>
+</div>
+
+<div id="osd">
+  <div id="dial" aria-hidden="true"><div class="in"></div></div>
+  <div class="bottom">
+    <div class="whoRow"><p id="oWho"></p><p class="see" hidden><i></i><span></span></p></div>
+    <h2 id="oTitle"></h2>
+    <div id="oTrack"><div id="oBar" class="bar"><i></i></div></div>
+    <div class="sub"><button class="btn f" data-act="skip" data-i="skip" aria-label="Skip program"><span>Skip<span class="wide"> program</span></span></button><span id="oNext"></span><span id="oLeft"></span></div>
+    <div id="react" role="group" aria-label="Reactions"></div>
+    <div class="btns">
+      <button class="btn main f" data-act="pause"></button>
+      <button class="btn f" data-act="begin" data-i="start"><span>From start</span></button>
+      <button class="btn f onlybehind" data-act="live" data-i="live"><span>Live</span></button>
+      <button class="btn f heart" data-act="fav" data-i="heart"><span>Favorite</span></button>
+      <button class="btn f" data-act="mute" data-i="mute"><span>Sound off</span></button>
+      <button class="btn f" data-act="sleep" data-i="moon"><span>Sleep</span></button>
+      <button class="btn f" data-act="guide" data-i="guide"><span>Guide</span></button>
+      <a class="btn f" id="oSrc" target="_blank" rel="noopener" data-i="link"><span>Source</span></a>
+    </div>
+  </div>
+</div>
+<div id="corner" aria-hidden="true"><time></time><span></span></div>
+<div id="flash" aria-hidden="true"></div>
+<div id="digits" aria-live="polite"></div>
+
+<div id="shade"></div>
+<section class="sheet" id="search" role="dialog" aria-label="Search">
+  <div class="top"><input id="q" type="search" placeholder="Title, topic or a website link" autocomplete="off" spellcheck="false" aria-label="Search term"><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <p id="count"></p><div id="hits"></div>
+  <div id="sites" hidden><div class="top"><h2>Your websites</h2></div><div id="siteList"></div></div>
+  <div id="web" hidden><div class="top"><h2 id="webT"></h2><p id="webN"></p></div><div class="btns"><button class="btn f" id="webSave" data-i="heart" hidden><span>Save website</span></button><button class="btn f" id="webAll" data-i="plus" hidden><span>All as a channel</span></button></div><div id="webList" aria-live="polite"></div></div>
+  <div id="ia" hidden><div class="top"><h2>On the Internet Archive</h2><p id="iaCount"></p></div>
+    <button class="opt f" id="iaDe" role="switch" aria-checked="false"><span><b>German entries only</b></span><i></i></button>
+    <div id="iaList"></div><button class="btn f" id="iaMore" hidden><span>Load more</span></button></div>
+</section>
+<section class="sheet" id="settings" role="dialog" aria-label="Options">
+  <div class="top"><h2>Options</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div class="quick"><button class="btn f" data-act="random" data-i="dice"><span>Surprise me</span></button><button class="btn f" data-act="sleep" data-i="moon"><span>Sleep timer</span></button></div>
+  <button class="opt f lead" data-act="look"><span><b>Customize</b><small>Theme, colors, text size, background, start channel</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="opt f" data-act="chans"><span><b>Choose channels</b><small id="chanN"></small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="opt f" data-opt="static" role="switch"><span><b>Static when zapping</b><small>Snow and the odd receiver glitch</small></span><i></i></button>
+  <button class="opt f" data-opt="breaks" role="switch"><span><b>Ad breaks</b><small>Vintage spots in and between movies and cartoons</small></span><i></i></button>
+  <button class="opt f" data-opt="warm" role="switch"><span><b>Instant zapping</b><small>Loads the channel before and after this one in advance. Pauses on mobile data</small></span><i></i></button>
+  <button class="opt f" data-opt="react" role="switch"><span><b>Reactions and viewers</b><small>Send emojis, see the ones others send and how many are watching</small></span><i></i></button>
+  <button class="opt f apponly" data-opt="noads" role="switch"><span><b>Block YouTube ads</b><small>Blocks known ad and tracking servers. A few ads can still slip through</small></span><i></i></button>
+  <button class="opt f" data-opt="sounds" role="switch"><span><b>Button sounds</b><small>Quiet clicks, different in each theme</small></span><i></i></button>
+  <button class="opt f" data-opt="crt" role="switch"><span><b>Tube TV picture</b><small>Scanlines and dark edges like an old set</small></span><i></i></button>
+  <button class="opt f" data-opt="eco" role="switch"><span><b>Light mode for slow devices</b><small>Fewer effects, good for the Fire TV Stick</small></span><i></i></button>
+  <button class="opt f" data-act="move"><span><b>Move to another device</b><small>Favorites, own channels and reminders, with a code</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="opt f" data-act="update"><span><b>Update program</b><small>Checks for new channels and replaced videos</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="opt f" data-act="log"><span><b>Error log</b><small id="logN"></small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="opt f" data-act="about"><span><b>About and legal</b><small>Where the videos come from, liability, privacy</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <dl><div><dt>Up, Down</dt><dd>Zap in full screen</dd></div><div><dt>0 to 9</dt><dd>Channel number</dd></div><div><dt>V</dt><dd>From the start</dd></div><div><dt>N</dt><dd>Skip program</dd></div><div><dt>L</dt><dd>Back to live</dd></div><div><dt>F</dt><dd>Favorite</dd></div><div><dt>Z</dt><dd>Random channel</dd></div><div><dt>T</dt><dd>Change theme</dd></div><div><dt>C</dt><dd>Customize</dd></div><div><dt>G, Back</dt><dd>Guide</dd></div></dl>
+  <p class="fine"><span id="total"></span> channels. Videos stream straight from the Internet Archive and YouTube. Emojis: Fluent Emoji by Microsoft, MIT license.</p>
+</section>
+<section class="sheet" id="look" role="dialog" aria-label="Customize">
+  <div class="top"><h2>Customize</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div class="picks" role="radiogroup" aria-label="Theme">
+    <button class="pick f p1" data-theme="glas" role="radio"><i></i>Glass</button>
+    <button class="pick f p2" data-theme="aero" role="radio"><i></i>Frutiger Aero</button>
+    <button class="pick f p3" data-theme="fantasy" role="radio"><i></i>Dark Fantasy</button>
+  </div>
+  <div class="set"><b id="accT">Accent color</b><div id="accs" role="group" aria-labelledby="accT"></div></div>
+  <div id="sets"></div>
+  <input type="file" id="bgFile" accept="image/*" hidden>
+  <button class="btn f" id="lookReset" data-i="start"><span>Reset to default</span></button>
+</section>
+<section class="sheet" id="chans" role="dialog" aria-label="Choose channels">
+  <div class="top"><h2>Choose channels</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <p class="fine">Switched off channels disappear from the guide, zapping and search. You can bring them back here any time.</p>
+  <div class="btns"><button class="btn f" id="chAll"><span>Show all</span></button></div>
+  <div id="chanList"></div>
+</section>
+<section class="sheet" id="later" role="dialog" aria-label="Coming up">
+  <div class="top"><h2></h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div id="laterMine"></div><div id="laterList"></div>
+</section>
+<section class="sheet" id="move" role="dialog" aria-label="Move to another device">
+  <div class="top"><h2>Move to another device</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <p class="fine">Open this page on both devices. The device that should receive everything shows a code, you type it in on the other one.</p>
+  <button class="btn main f" data-act="mrecv"><span>Receive here</span></button>
+  <div id="mShow" hidden><p>Type this code on the other device:</p><output id="mCode"></output></div>
+  <div id="mSend"><label>Send from here<div class="line"><input id="mIn" class="field f" maxlength="9" placeholder="Code from the other device" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn f" data-act="msend" data-i="link"><span>Send</span></button></div></label></div>
+  <p id="mMsg" role="status"></p>
+  <div id="mGot" hidden><p></p><div class="btns"><button class="btn main f" id="mAdd" data-act="madd"><span>Add everything</span></button><button class="btn f" data-act="mno"><span>Discard</span></button></div></div>
+  <p class="fine">Encrypted between your two devices. Nothing stays on a server.</p>
+</section>
+<section class="sheet" id="about" role="dialog" aria-label="About and legal">
+  <div class="top"><h2>About and legal</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div class="prose"><!--LEGAL--></div>
+</section>
+<section class="sheet" id="log" role="dialog" aria-label="Error log">
+  <div class="top"><h2>Error log</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div class="btns"><button class="btn main f" data-act="logcopy" data-i="link"><span>Copy log</span></button><button class="btn f" data-act="logshare" data-i="skip"><span>Share</span></button><button class="btn f" data-act="logclear" data-i="close"><span>Clear</span></button></div>
+  <p class="fine">Stays on this device until you copy or share it. Links from your own channels are not written out.</p>
+  <textarea id="logBox" class="field f" readonly spellcheck="false" aria-label="Log"></textarea>
+</section>
+<section class="sheet" id="own" role="dialog" aria-label="My channel">
+  <div class="top"><h2>New channel</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div id="yt" hidden><label>From YouTube<div class="line"><input id="ytName" class="field f" placeholder="@yourname or playlist link" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn f" id="ytGo" data-i="search"><span>Find</span></button></div></label><div id="ytList" aria-live="polite"></div><p class="fine">Shows your public playlists, no sign-in needed. For an unlisted one, open it in YouTube and share it to FTV.</p></div>
+  <label>Name<input id="oName" class="field f" maxlength="32" placeholder="For example: Couch Channel" autocomplete="off"></label>
+  <label>Links, one per line<textarea id="oLinks" class="field f" rows="4" placeholder="https://example.com/movie.mp4" spellcheck="false"></textarea></label>
+  <button class="btn f" id="oAdd" data-i="plus"><span>Add links</span></button>
+  <p id="oMsg" role="status"></p>
+  <p class="fine">Works with MP4 and WebM files from any website, streams (.m3u8), M3U lists, archive.org, YouTube, Vimeo, Dailymotion, Twitch, PeerTube, Wikimedia and media.ccc.de. Files play without ads. YouTube, Dailymotion and Twitch may show their own.</p>
+  <div id="oList"></div>
+  <button class="opt f" id="oMix" role="switch"><span><b>Shuffle</b><small>Off: exactly in your order</small></span><i></i></button>
+  <label>Color<input id="oHue" class="f" type="range" min="0" max="359"></label>
+  <div class="btns"><button class="btn main f" id="oSave"><span>Save channel</span></button><button class="btn f" id="oDel" hidden><span>Delete channel</span></button></div>
+</section>
+<div id="toast" role="status"></div>
+<div id="glide" aria-hidden="true"></div>
+<div id="sleepy"><p>Good night. Press any key to wake the TV.</p></div>
+<script>/*LIB*/</script>
+<script>/*CH*/</script>
+<script>/*APP*/
+/*OWN*/
+/*START*/</script>
+</body>
+</html>

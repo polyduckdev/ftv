@@ -1,0 +1,21 @@
+import json,base64,os,re,shutil,subprocess,html
+D='out/docs/';os.makedirs(D+'ch',exist_ok=True);os.makedirs(D+'tv',exist_ok=True)
+for f in('channels.html',):
+  if os.path.exists(D+f):os.remove(D+f)
+ch,G=json.loads(subprocess.run(['node','-e',"const s=require('fs').readFileSync('src/channels.js','utf8');console.log(JSON.stringify(new Function(s+';return [CHANNELS.map(c=>[c.num,c.name,c.desc,c.group,c.hue]),GROUPS]')()))"],capture_output=True,text=True).stdout)
+P=json.load(open('pix.json'));T=json.load(open('tile.json'))
+for c in ch:open(D+f'ch/{c[0]}.webp','wb').write(base64.b64decode(P.get(str(c[0]),P['0'])));c[4]=T.get(str(c[0]),c[4])
+shutil.copy('/tmp/tvb.webp',D+'tv.webp');shutil.copy('site/fredoka.woff2',D+'fredoka.woff2');shutil.copy('fx/node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2',D+'hanken.woff2')
+shutil.copy('out/FTV.html',D+'tv/index.html');shutil.copy('out/FTV.apk',D+'FTV.apk');shutil.copy('logo/icon512.png',D+'icon.png');shutil.copy('logo/banner.png',D+'banner.png')
+lo=json.load(open('src/logo.json'));open(D+'logo.webp','wb').write(base64.b64decode(lo['L']));open(D+'favicon.png','wb').write(base64.b64decode(lo['F']));open(D+'.nojekyll','w').write('')
+lib=json.load(open('out/docs/list.json'))['lib'];keys=[len(v) for v in lib.values()];hrs=round(sum(x[2] for v in lib.values() for x in v)/3600,-2)
+e=html.escape;mb=round(os.path.getsize('out/FTV.apk')/1e6,1)
+wall=''.join(f'<section><h3>{e(n)}</h3><ul>'+''.join(f'<li><a href="tv/#{c[0]}" title="{e(c[2] or "")}"><img src="ch/{c[0]}.webp" alt="" width="40" height="40" loading="lazy"><span>{e(c[1])}</span></a></li>' for c in ch if c[3]==g)+'</ul></section>' for g,n in G.items())
+hero=[c for n in(23,157,8,9,44,74,60,84,104,130,180,16,101,182) for c in ch if c[0]==n]
+s=open('site/index.src.html').read()
+for a,b in(('{{WALL}}',wall),('{{N}}',str(len(ch))),('{{H}}',f'{int(hrs):,}'),('{{MB}}',str(mb)),('{{HERO}}',json.dumps([[c[0],c[1],c[2],c[4]] for c in hero],ensure_ascii=False)),('{{C0}}',str(hero[0][0])),('{{N0}}',e(hero[0][1])),('{{D0}}',e(hero[0][2])),('{{HUE}}',str(hero[0][4]))):s=s.replace(a,b)
+open(D+'index.html','w').write(s)
+leg=open('src/legal.html').read().replace('<h3>','<h2>').replace('</h3>','</h2>')
+css=re.search(r'<style>.*?</style>',s,re.S).group(0)
+open(D+'legal.html','w').write(f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>FTV, about and legal</title><link rel="icon" href="favicon.png">{css}<script>try{{if(localStorage.getItem("ftv.dark")==="1")document.documentElement.classList.add("dark")}}catch(e){{}}</script></head><body><header><a class="logo" href="./"><img src="logo.webp" alt="FTV, home" width="66" height="64"></a></header><main class="legal"><h1>About and legal</h1>{leg}</main></body></html>')
+print(len(ch),hrs,mb,[c[0] for c in hero]);print(subprocess.run('du -sh out/docs; ls out/docs | head -30',shell=True,capture_output=True,text=True).stdout)
