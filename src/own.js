@@ -12,7 +12,7 @@ function pMute(m) { v.muted = m; if (E.on) E.k.startsWith('yt') ? ytCmd(m ? 'mut
 function pVol(x) { v.volume = x; if (E.on) E.k.startsWith('yt') ? ytCmd('setVolume', x * 100) : E.k === 'vm' && vmCmd('setVolume', x) }
 function unembed() { E.on = false; E.ok = false; E.f?.remove(); E.f = null; document.body.classList.remove('embed') }
 function embed(it, start) {
-  unembed(); const m = muted || !unlocked ? 1 : 0, s = Math.floor(start || 0), host = location.hostname, org = /^http/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
+  unembed(); thru(it.k === 'gd' ? 1e9 : 0); const m = muted || !unlocked ? 1 : 0, s = Math.floor(start || 0), host = location.hostname, org = /^http/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
   const U = {
     yt: () => `https://www.youtube-nocookie.com/embed/${it.x}?autoplay=1&playsinline=1&rel=0&controls=0&iv_load_policy=3&disablekb=1&fs=0&modestbranding=1&enablejsapi=1&start=${s}&mute=${m}${org}`,
     ytl: () => `https://www.youtube-nocookie.com/embed/videoseries?list=${it.x}&index=${(Date.now() / 36e5 | 0) % 40}&autoplay=1&playsinline=1&rel=0&controls=0&iv_load_policy=3&disablekb=1&fs=0&modestbranding=1&enablejsapi=1&mute=${m}${org}`,

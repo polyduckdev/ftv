@@ -154,7 +154,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:.15em 1.2em;margin-top:.3em;fo
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Eigene Sender und fremde Player */
-.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}.static .screen iframe{opacity:0}.embed.full #hit{width:12%}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}.static .screen iframe{opacity:0}.thru.embed.full #hit{width:12%}body:not(.embed) .onlyembed{display:none!important}
 label{display:grid;gap:.3em;font-weight:600}.field{width:100%;min-height:2.8em;padding:.6em .9em;border-radius:var(--rs);background:var(--field);color:var(--fieldink);font-weight:400;font-size:max(16px,1em);border:0;resize:vertical;font-family:inherit}.field::placeholder{color:inherit;opacity:.55}.field:focus{box-shadow:0 0 0 3px var(--hot)}
 #oList{display:grid;gap:.25em}#oList .btn span,#oList .btn{padding:0 .6em}#oMsg{color:var(--soft);overflow-wrap:anywhere}#oMsg:empty{display:none}#oMsg b{color:var(--ink)}.btn:disabled{opacity:.45;pointer-events:none}.fine{font-size:.88em}
 #oHue{appearance:none;-webkit-appearance:none;width:100%;height:1.4em;border-radius:99px;background:linear-gradient(90deg,hsl(0 70% 55%),hsl(60 70% 55%),hsl(120 70% 50%),hsl(180 70% 50%),hsl(240 70% 62%),hsl(300 70% 58%),hsl(359 70% 55%))}#oHue::-webkit-slider-thumb{-webkit-appearance:none;width:1.9em;height:1.9em;border-radius:50%;background:hsl(var(--h) 75% 55%);border:3px solid #fff;box-shadow:0 2px 6px #0008}#oHue::-moz-range-thumb{width:1.5em;height:1.5em;border-radius:50%;background:hsl(var(--h) 75% 55%);border:3px solid #fff}
@@ -283,3 +283,13 @@ body:has(#tv.static) #corner{opacity:0}
 /* Konto */
 #aOut,#aIn,#aTv,#aCode{display:grid;gap:.75em;justify-items:start}#aOut[hidden],#aIn[hidden],#aTv[hidden],#aCode[hidden]{display:none}#acct label{width:100%}#acct .line{display:flex;gap:.5em}#acct .line .field{flex:1;min-width:0;margin:0}#aTvIn,#aRec{text-transform:uppercase;letter-spacing:.08em}#aTvIn::placeholder{text-transform:none;letter-spacing:0}
 .bigcode{display:block;font:700 clamp(2em,8vw,3.4em)/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em}.bigcode.rec{font-size:clamp(1.35em,5.4vw,2em);user-select:all;-webkit-user-select:all}.me b{display:block;font:var(--title)}.me small{color:var(--soft)}#aMsg{min-height:1.4em;font-weight:600}#aMsg.bad{color:#ff8a7a}[data-theme=aero] #aMsg.bad{color:#b3122c}#aDel.sure{background:#c22f2f;color:#fff}
+
+/* ===== Handy: mehr Platz für die Senderliste ===== */
+.onlyc{display:none!important}.compact .onlyc{display:inline-flex!important}.compact #nextRow [data-act=skip]{display:none}
+.compact #app{gap:8px}.compact h1 img{height:42px;margin:-2px 0}.compact header .btn{width:40px;min-height:40px}
+.compact #slot{width:min(100%,46vh);width:min(100%,46dvh);margin:0 auto}.compact #info{margin-top:8px}.compact #info h2{font-size:1.32em;margin:.12em 0 .08em}.compact .who .badge{width:28px;height:28px}.compact #info .bar{margin:.45em 0}.compact #acts{margin-top:8px;gap:7px}.compact #nextRow{margin-top:2px}.compact #nextRow .btn{min-height:34px}.compact #nText{min-height:34px;padding:0 2px}.compact #app>#chips,.compact #app>#langs{padding-top:0;padding-bottom:0}.compact .chip{min-height:38px}
+@media(max-height:790px){.compact #info h2{-webkit-line-clamp:1}}
+#stage,#info{transition:none}
+.compact.mini #stage{display:grid;grid-template-columns:min(44%,200px) minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:0}.compact.mini #slot{width:100%}.compact.mini #info{margin:0;cursor:pointer}.compact.mini #acts,.compact.mini #nextRow,.compact.mini .when{display:none}.compact.mini #info h2{font-size:1.08em;-webkit-line-clamp:2}.compact.mini .who{font-size:.88em;white-space:nowrap;overflow:hidden}.compact.mini .who .see{display:none}.compact.mini .who .badge{width:24px;height:24px}
+[data-theme=aero] .compact.mini #stage{padding:7px 7px 2px}[data-theme=fantasy] .compact.mini #stage{padding:16px 0 10px 18px;gap:26px}[data-theme=fantasy] .compact.mini #info{margin:0}
+#osd .bottom{touch-action:none}
