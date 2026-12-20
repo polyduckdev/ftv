@@ -1,4 +1,4 @@
-const VER = '1.4';
+const VER = '1.4.1';
 /* FTV – Programm-Logik. Alles läuft im Browser, kein Server nötig. */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, tv = $('#tv'), VID = $$('.vid'); let v = VID[0];

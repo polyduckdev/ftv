@@ -141,5 +141,6 @@ return [
   [184, 'y_museum', 'Classic TV Museum', 'Complete broadcasts from 1950 to 1995, original ads included.', 'band', 36, ''],
   [185, 'y_musnews', 'Newsroom 1980', 'Whole local and network newscasts, exactly as they aired.', 'zeit', 218, ''],
   [186, 'y_creep', 'Creepy Boarding School', 'Four kids, one haunted school and teachers who glow in the dark.', 'jugend', 268, ''],
+  [187, 'y_dprk', 'North Korean State TV', 'DPRK state propaganda as a record of its time: daily broadcasts, films, cartoons and parades.', 'welt', 2, ''],
 ].map(([num, key, name, desc, group, hue, icon]) => ({ num, key, name, desc, group, hue, icon }));
 })();

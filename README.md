@@ -1,6 +1,6 @@
 # FTV
 
-Old TV around the clock: 124 channels with recordings, cartoons, anime and films. Everyone sees the same show at the same time.
+Old TV around the clock: 125 channels with recordings, cartoons, anime and films. Everyone sees the same show at the same time.
 
 - **Website:** https://polyduckdev.github.io/ftv/
 - **Watch in the browser:** https://polyduckdev.github.io/ftv/tv/

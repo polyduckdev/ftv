@@ -41,7 +41,7 @@ def extend(L):
     if re.search(r"faith 20|abortion|marijuana|abuse|occult|vineyard|exotic|stripper|trashy|promotional|flashcards|meditation|sod |chlorella|tourism|souvenir|aerobics|camcorder|living room jam|education with|bikes, skate|cctv|runaways|hotline|parade \(incomplete|rape|suicide|murder",t,re.I) or d>4*3600:continue
     n,y=ytitle(t);q=yt(i,n,d,y,'en')
     (news if re.search(r"news|night beat|vote|election|presidential|eyewitness|inaugura",t,re.I) and not re.search(r"special\)|monsters",t,re.I) else mus).append(q)
-  L['y_museum']=mus;L['y_musnews']=news;L['y_river']=json.load(open('river.json'));L['y_creep']=json.load(open('creep.json'))
+  L['y_museum']=mus;L['y_musnews']=news;L['y_river']=json.load(open('river.json'));L['y_creep']=json.load(open('creep.json'));L['y_dprk']=[x[:6] if x[6]=='en' else x for x in json.load(open('nk.json'))]
   for x in L['y_river']:x[3]=short(tidy(decaps(re.sub(r"^River Monsters Full Episode - Season (\d+), Episode (\d+) - ",r"River Monsters S\1 E\2: ",x[3]))),72)
-  print('neue Sender:',{k:(len(L[k]),round(sum(x[2] for x in L[k])/3600)) for k in list(G)+['y_museum','y_musnews','y_river','y_creep']},'aussortiert',bad)
+  print('neue Sender:',{k:(len(L[k]),round(sum(x[2] for x in L[k])/3600)) for k in list(G)+['y_museum','y_musnews','y_river','y_creep','y_dprk']},'aussortiert',bad)
   return polish_all(L)
