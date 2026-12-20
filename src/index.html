@@ -101,6 +101,7 @@
 <section class="sheet" id="settings" role="dialog" aria-label="Options">
   <div class="top"><h2>Options</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
   <div class="quick"><button class="btn f" data-act="random" data-i="dice"><span>Surprise me</span></button><button class="btn f" data-act="sleep" data-i="moon"><span>Sleep timer</span></button></div>
+  <button class="opt f" data-act="acct"><span><b>Account</b><small id="accN"></small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button class="opt f lead" data-act="look"><span><b>Customize</b><small>Theme, colors, text size, background, start channel</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button class="opt f" data-act="chans"><span><b>Choose channels</b><small id="chanN"></small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button class="opt f" data-opt="static" role="switch"><span><b>Static when zapping</b><small>Snow and the odd receiver glitch</small></span><i></i></button>
@@ -117,6 +118,28 @@
   <button class="opt f" data-act="about"><span><b>About and legal</b><small>Where the videos come from, liability, privacy</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <dl><div><dt>Up, Down</dt><dd>Zap in full screen</dd></div><div><dt>0 to 9</dt><dd>Channel number</dd></div><div><dt>V</dt><dd>From the start</dd></div><div><dt>N</dt><dd>Skip program</dd></div><div><dt>L</dt><dd>Back to live</dd></div><div><dt>F</dt><dd>Favorite</dd></div><div><dt>Z</dt><dd>Random channel</dd></div><div><dt>T</dt><dd>Change theme</dd></div><div><dt>C</dt><dd>Customize</dd></div><div><dt>G, Back</dt><dd>Guide</dd></div></dl>
   <p class="fine"><span id="total"></span> channels. Videos stream straight from the Internet Archive and YouTube. Emojis: Fluent Emoji by Microsoft, MIT license.</p>
+</section>
+<section class="sheet" id="acct" role="dialog" aria-label="Account">
+  <div class="top"><h2>Account</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>
+  <div id="aOut">
+    <p class="fine">Favorites, own channels, saved websites, hidden channels and reminders on all your devices. You only need a name and a password, no email.</p>
+    <button class="btn f" id="aTvGo" data-i="link"><span>Sign in with another device</span></button>
+    <div class="pillrow" role="group" aria-label="What do you want to do?"><button class="btn f" data-mode="in"><span>Sign in</span></button><button class="btn f" data-mode="new"><span>New account</span></button><button class="btn f" data-mode="rec"><span>Forgot password</span></button></div>
+    <label>Name<input id="aUser" class="field f" maxlength="20" autocapitalize="off" autocomplete="username" spellcheck="false"></label>
+    <label id="aRecL" hidden>Recovery code<input id="aRec" class="field f" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+    <label><span id="aPassT">Password</span><input id="aPass" class="field f" type="password" maxlength="72" autocomplete="current-password"></label>
+    <p class="fine" id="aHint" hidden>At least 8 characters. Use one you don’t use anywhere else.</p>
+    <button class="btn main f" id="aGo"><span>Sign in</span></button>
+  </div>
+  <div id="aTv" hidden><p>On a device where you’re already signed in, open Options, Account and enter this code:</p><output id="aTvCode" class="bigcode"></output><p class="fine">Waiting for your confirmation. The code works for 10 minutes.</p><button class="btn f" id="aTvStop"><span>Cancel</span></button></div>
+  <div id="aCode" hidden><p><b>Keep this recovery code.</b> It’s the only way back in if you forget your password, because FTV doesn’t know your email.</p><output id="aCodeV" class="bigcode rec"></output><div class="btns"><button class="btn f" id="aCopy"><span>Copy</span></button><button class="btn main f" id="aKept"><span>I’ve saved it</span></button></div></div>
+  <div id="aIn" hidden>
+    <p class="me"><b id="aName"></b><small id="aWhen"></small></p><button class="btn f" id="aNow" data-i="start"><span>Sync now</span></button>
+    <label>Sign in a TV or another device<div class="line"><input id="aTvIn" class="field f" maxlength="9" placeholder="Code from that screen" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn f" id="aTvOk"><span>Confirm</span></button></div></label>
+    <p class="fine">Only enter a code you see on your own screen. Whoever shows it gets into your account.</p>
+    <div class="btns"><button class="btn f" id="aLeave"><span>Sign out</span></button><button class="btn f" id="aDel"><span>Delete account</span></button></div>
+  </div>
+  <p id="aMsg" role="status"></p>
 </section>
 <section class="sheet" id="look" role="dialog" aria-label="Customize">
   <div class="top"><h2>Customize</h2><button class="btn f" data-act="close" data-i="close"><span>Close</span></button></div>

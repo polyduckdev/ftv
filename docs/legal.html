@@ -34,8 +34,9 @@ footer{padding:34px clamp(18px,5vw,72px) 44px;font-size:16px}footer .in{display:
 <h2>For rights holders</h2>
 <p>If a video you hold the rights to shouldn’t appear here, report it with channel and title at <a class="f" href="https://github.com/polyduckdev/ftv/issues" target="_blank" rel="noopener">github.com/polyduckdev/ftv/issues</a>. The link will be removed. To have the file itself deleted, contact the platform that hosts it.</p>
 <h2>Privacy</h2>
-<p>There’s no account and no tracking. Favorites, reminders, own channels and the error log stay on your device. When you watch, your device connects to the Internet Archive, YouTube (Google) or the website you added, and they see your IP address.</p>
+<p>There’s no tracking. Without an account, favorites, reminders, own channels and the error log stay on your device. When you watch, your device connects to the Internet Archive, YouTube (Google) or the website you added, and they see your IP address.</p>
 <p>Reactions and viewer numbers run through two public message servers (HiveMQ and EMQX). They receive your IP address, the channel number, the emoji and a random ID that changes with every start. You can switch this off in Options. Program updates come from GitHub.</p>
+<p>An account is optional. It stores your chosen name, your password as a hash that can’t be read back, favorites, own channels, saved websites, hidden channels and reminders. They’re kept in a database at Supabase on servers in Frankfurt, only for syncing, until you delete the account in Options. Supabase sees your IP address when you connect. To stop abuse, FTV counts attempts under a scrambled form of that address and removes the count after about a day. There’s no email address, so a lost password can only be reset with your recovery code.</p>
 <h2>Names and credits</h2>
 <p>All titles, logos and brands belong to their owners. FTV is not connected to any broadcaster, to the Internet Archive or to YouTube. Emojis: Fluent Emoji by Microsoft, MIT license.</p>
 </main></body></html>

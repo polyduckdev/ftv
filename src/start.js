@@ -21,3 +21,4 @@ window.nativeResume = () => { const b = bg; bg = null; if (!b || b.p) return; b.
 if (mob) { let was = innerWidth > innerHeight; const turn = () => { const q = innerWidth > innerHeight; if (q === was || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; was = q; if (!$('.sheet.open')) setFull(q) }; addEventListener('resize', turn); if (was) setFull(true) }
 if (window.MTV) new MutationObserver(() => { MTV.state(full, document.body.classList.contains('asleep')) }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 if (S.fullstart && !full) setTimeout(() => setFull(true), 60);
+if (ses) syncSoon(1500);

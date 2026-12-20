@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW); s.setUseWideViewPort(true); s.setLoadWithOverviewMode(true);
     s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setSupportZoom(false); s.setCacheMode(WebSettings.LOAD_DEFAULT);
-    s.setUserAgentString(s.getUserAgentString() + (tv ? " FTV-TV/1.2" : " FTV/1.2"));
+    s.setUserAgentString(s.getUserAgentString() + (tv ? " FTV-TV/1.3" : " FTV/1.3"));
     web.addJavascriptInterface(new Bridge(), "MTV");
     web.setWebViewClient(new Client()); web.setWebChromeClient(new Chrome());
     web.loadUrl(HOME); web.requestFocus();

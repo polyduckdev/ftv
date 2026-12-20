@@ -88,7 +88,7 @@ async function ytChannel(name) {                  // @Name oder Kanal-Link -> Ka
 }
 async function ytAir(id, name) {                  // Playlist wird sofort ein Sender
   const r = await ytList(id); let o = OWN.find(x => x.yt === id); if (!o) { let n = 900; while (OWN.some(x => x.num === n)) n++; o = { num: n, hue: Math.random() * 360 | 0, mix: false, yt: id }; OWN.push(o) }
-  o.name = name || r.title || 'YouTube playlist'; o.items = ytItems(r, id); o.at = Date.now(); store.set('own', OWN); afterOwn(o.num); toast(`${o.name} is on air at number ${o.num}.`); return o
+  o.name = name || r.title || 'YouTube playlist'; o.items = ytItems(r, id); o.at = Date.now(); syOff = true; try { store.set('own', OWN) } finally { syOff = false } afterOwn(o.num); toast(`${o.name} is on air at number ${o.num}.`); return o
 }
 async function ytSync() {                         // einmal am Tag neue Videos nachladen
   if (!APP) return; for (const o of OWN) if (o.yt && Date.now() - (o.at || 0) > 864e5) try { const r = await ytList(o.yt); o.items = ytItems(r, o.yt); o.at = Date.now(); store.set('own', OWN); if (cur.ch.num !== o.num) { const was = cur.ch.num; mountOwn(); cur.ch = byNum(was) || cur.ch } } catch { }

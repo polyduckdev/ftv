@@ -1,4 +1,4 @@
-const VER = '1.2';
+const VER = '1.3';
 /* FTV – Programm-Logik. Alles läuft im Browser, kein Server nötig. */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, tv = $('#tv'), VID = $$('.vid'); let v = VID[0];
@@ -418,7 +418,7 @@ function logShare() { const t = logText(); if (window.MTV?.share) return MTV.sha
 let sheetBack = null;
 function sheet(id) {
   const o = $('.sheet.open'); if (o && !id) { o.classList.remove('open'); $('#shade').classList.remove('on'); snd('back'); sheetBack?.isConnected ? pick(sheetBack, true) : !full && focusRow(cur.ch.num); return } if (!id) return; sheetBack = sel; const s = $('#' + id); s.classList.add('open'); $('#shade').classList.add('on'); snd('ok');
-  if (id === 'settings') { paintLog(); paintChanN() } if (id === 'look') paintLook(); if (id === 'chans') paintChans(); if (id === 'log') { const b = $('#logBox'); b.value = logText(); setTimeout(() => { b.scrollTop = b.scrollHeight }, 80) }
+  if (id === 'settings') { paintLog(); paintChanN(); paintAcc() } if (id === 'look') paintLook(); if (id === 'chans') paintChans(); if (id === 'log') { const b = $('#logBox'); b.value = logText(); setTimeout(() => { b.scrollTop = b.scrollHeight }, 80) }
   if (id === 'search') { $('#q').value = ''; hits(''); siteHits(''); webRun++; $('#web').hidden = $('#ia').hidden = true; setTimeout(() => $('#q').focus(), 60) } else if (id === 'own') setTimeout(() => isTV ? pick($('#oName')) : $('#oName').focus(), 80); else setTimeout(() => pick($('.f[aria-checked=true]', s) || $('.f', s), true), 60)
 }
 $('#shade').onclick = () => sheet(null);

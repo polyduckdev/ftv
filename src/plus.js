@@ -3,7 +3,7 @@ const sameShow = (b, r) => r.id ? keyOf(b.list[0].it) === r.id : blockTitle(b) =
 function fixRemind() {                            // Nach neuer Senderliste oder anderer Sprache: Sendung wiederfinden
   const now = Date.now(), o = []; for (const r of remind) {
     const c = byNum(r.n); if (!c || r.s < now - 10 * MIN) continue; let b = blockAt(c, r.s + 1); if (b.s !== r.s || !sameShow(b, r)) b = blocks(c, now, now + 3 * 864e5).find(x => x.s > now && sameShow(x, r)); if (b) o.push({ n: r.n, s: b.s, t: blockTitle(b), id: keyOf(b.list[0].it) })
-  } remind = o; saveRemind()
+  } remind = o; const q = syOff; syOff = true; try { saveRemind() } finally { syOff = q }   // kein eigener Änderungszeitpunkt für den Abgleich
 }
 function saveRemind() { remind.sort((a, b) => a.s - b.s); store.set('remind', remind); try { window.MTV?.reminders?.(JSON.stringify(remind.slice(0, 40).map(r => ({ n: r.n, s: r.s, t: r.t, c: byNum(r.n)?.name || '' })))) } catch { } }
 function setRemind(c, b) {
