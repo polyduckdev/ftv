@@ -1,4 +1,4 @@
-const VER = '1.3.2';
+const VER = '1.3.3';
 /* FTV – Programm-Logik. Alles läuft im Browser, kein Server nötig. */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, tv = $('#tv'), VID = $$('.vid'); let v = VID[0];
@@ -109,7 +109,7 @@ function setCur(c, o = {}) {
   else { let a = onAir(c, now); if (o.begin && a.ad) { const b = blockAt(c, now); a = { ...b.list[b.list.length - 1], ad: 0 } } cur = o.begin ? { ch: c, it: a.it, live: false, start: 0, s: a.s, e: a.e } : { ch: c, it: a.it, live: true, s: a.s, e: a.e, off0: a.off - (now - a.s), sub: a.sub, ad: a.ad, parts: a.parts } }
   store.set('last', c.num); try { history.replaceState(null, '', '#' + c.num) } catch { }
   noise(true); $('#note').hidden = true; pPause(); v.pause(); clearTimeout(loadT); clearTimeout(dogT);
-  loadT = setTimeout(load, o.fast || ready(cur.it) ? 0 : 260);    // schnelles Durchzappen lädt nur den letzten Sender
+  loadT = setTimeout(load, o.fast || ready(cur.it) ? 0 : S.eco ? 480 : 260);    // schnelles Durchzappen lädt nur den letzten Sender
   paintNow(); markRow(); paintSkip(); rxTune();
 }
 const liveOff = () => (Date.now() - cur.s + (cur.off0 || 0)) / 1000;
@@ -199,11 +199,21 @@ function unlock() { if (unlocked) return; unlocked = true; ac(); if (!muted) pMu
 ['pointerdown', 'keydown'].forEach(e => addEventListener(e, unlock, true));
 function setMuted(m) { muted = m; store.set('muted', m); pMute(m || !unlocked); paintSound() }
 function paintSound() { const q = v.muted || !unlocked; $$('[data-act=mute]').forEach(b => { b.classList.toggle('on', q); $('span', b) && ($('span', b).textContent = q ? 'Sound on' : 'Sound off') }); $('#unmute').classList.toggle('show', q && !muted && !unlocked) }
-function zap(d) { const n = CH.length; zapDir = d; setCur(CH[(cur.ch.i + d + n) % n]); hiss(); buzz(8); dial(d); osd(true) }
+function zap(d) { const n = CH.length; zapDir = d < 0 ? -1 : 1; setCur(CH[((cur.ch.i + d) % n + n) % n]); hiss(); buzz(8); dial(zapDir); osd(true) }
+/* Schnelle Tastendrücke bündeln: pro gezeichnetem Bild einmal rechnen, damit sich auf langsamen Geräten nichts aufstaut */
+let navZ = 0, navY = 0, navX = [], navBusy = false, held = 0;
+function nav(kind, d, rep) {
+  held = rep ? held + 1 : 0; const step = held > 26 ? 3 : held > 9 ? 2 : 1;      // gedrückt halten wird schneller
+  if (kind === 'zap') navZ += d; else if (d === 'U' || d === 'D') navY += (d === 'D' ? 1 : -1) * step; else if (navX.length < 4) navX.push(d); if (!navBusy) navRun()
+}
+function navRun() {
+  navBusy = true; const z = navZ, y = navY, x = navX, inG = () => sel?.isConnected && grid.contains(sel) && sel.closest('.row'); navZ = navY = 0; navX = []; if (z && full) zap(z); if (y && inG()) gridMove(y < 0 ? 'U' : 'D', Math.abs(y)); for (const d of x) if (inG()) gridMove(d); if (y || x.length) snd('move');
+  requestAnimationFrame(() => setTimeout(() => { navBusy = false; if (navZ || navY || navX.length) navRun() }, 0))
+}
 
 /* Bildrauschen */
 const nc = $('#noise'), nx = nc.getContext('2d'); let nOn = false, nT = 0, nImg = nx.createImageData(nc.width, nc.height);
-function noise(on) { if (on) nT = performance.now(); const go = () => { if (nOn && !on && S.static && !calm) { tv.classList.remove('settle'); void tv.offsetWidth; tv.classList.add('settle') } nOn = on; tv.classList.toggle('static', on) }; on ? go() : setTimeout(go, Math.max(0, (v.readyState > 2 && !E.on ? 240 : 380) - (performance.now() - nT))); }
+function noise(on) { if (on) nT = performance.now(); const go = () => { if (nOn && !on && S.static && !calm) { tv.classList.remove('settle'); void tv.offsetWidth; tv.classList.add('settle') } nOn = on; tv.classList.toggle('static', on); document.body.classList.toggle('nz', on) }; on ? go() : setTimeout(go, Math.max(0, (v.readyState > 2 && !E.on ? 240 : 380) - (performance.now() - nT))); }
 const TINT = { glas: [.86, .94, 1], aero: [.75, .95, 1], fantasy: [.9, 1, .72] };
 const snap = document.createElement('canvas'); snap.width = nc.width; snap.height = nc.height; const sx = snap.getContext('2d'); let fx = 'snow', lastFx = '', hasSnap = false;
 function chooseFx() {                             // Meist kurzes Rauschen, ab und zu ein Receiver-Aussetzer
@@ -244,43 +254,58 @@ function chips() {
   if (OWN.length) g.splice(2, 0, ['own', 'My channels', CH.filter(c => c.group === 'own').length]); $('#chips').innerHTML = g.map(([k, n, c]) => `<button class="chip f" data-g="${k}" aria-pressed="${k === group}">${n}<small>${c}</small></button>`).join('') + `<button class="chip f add" data-act="own">${ico('plus')}New channel</button>`;
 }
 function build(keep) {
-  compact = innerWidth < 760 || innerWidth < 1000 && innerHeight > innerWidth; document.body.classList.toggle('compact', compact); const L = list(); if (!view) view = viewTo = nowView(); t0 = viewTo - (S.eco ? 1 : 2) * 2 * HALF; ppm = compact ? 0 : Math.max(4.6, (grid.clientWidth - chW()) / 150);
-  const end = viewTo + (S.eco ? 3.5 : 5.5) * 60 * MIN, now = Date.now();
+  compact = innerWidth < 760 || innerWidth < 1000 && innerHeight > innerWidth; document.body.classList.toggle('compact', compact); root.classList.toggle('cmp', compact); root.classList.toggle('wide-l', !compact); const L = list(); if (!view) view = viewTo = nowView(); t0 = viewTo - 2 * HALF * 2; VIS = clamp((grid.clientWidth - chW()) / (parseFloat(getComputedStyle(grid).fontSize) || 14) * 1.95, 75, 130); ppm = compact ? 0 : (grid.clientWidth - chW()) / VIS; const CS = getComputedStyle(document.body); tmx.font = `600 ${parseFloat(getComputedStyle(grid).fontSize)}px ${CS.fontFamily}`;
+  const now = Date.now(); gEnd = viewTo + 5.5 * 60 * MIN;
   rowsEl.innerHTML = L.length ? L.map((c, r) => {
     let lane;
     if (compact) { const b = blockAt(c, now); lane = `<button class="seg f now" data-c="${c.num}" data-s="${b.s}"><b>${esc(c.name)}<em>${c.num}</em></b><small>${esc(cur?.sk && cur.ch === c ? cur.it.t : blockTitle(b))}</small><i class="bar"><i style="transform:scaleX(${(now - b.s) / (b.e - b.s)})"></i></i></button>` }
-    else lane = `<div class="lane"><div class="in">${blocks(c, t0, end).map(b => seg(c, b, now)).join('')}</div></div>`;
+    else lane = '<div class="lane"><div class="in"></div></div>';
     return `<div class="row" data-r="${r}" data-n="${c.num}" style="--h:${c.hue}"><button class="chan f" data-c="${c.num}" aria-label="${c.num} ${esc(c.name)}"><em>${c.num}</em>${badge(c)}<span>${esc(c.name)}</span>${favs.has(c.num) ? '<svg class="fav" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.500A4.300 4.300 0 0112 7a4.300 4.300 0 018 2.500C20 15 12 20 12 20z"/></svg>' : ''}</button>${lane}</div>`
   }).join('') : `<p class="empty">No favorites yet. Pick a channel and press F or the heart to keep it here.</p>`;
   rows = $$('.row', rowsEl); $('.in', ruler).innerHTML = compact ? '' : Array.from({ length: 16 }, (_, i) => t0 + i * HALF).map(t => `<time style="left:${(t - t0) / MIN * ppm}px">${hm(t)}</time>`).join('');
   markRow(); place(); if (!keep) grid.scrollTop = 0;
 }
+let VIS = 100, gEnd = 0; const tmx = document.createElement('canvas').getContext('2d'); function fill(r) {                  // Sendungen einer Zeile erst erzeugen, wenn sie sichtbar wird
+  if (!r || compact || r._f) return r; r._f = 1; const c = byNum(+r.dataset.n), now = Date.now(); if (c) $('.lane .in', r).innerHTML = blocks(c, t0, gEnd).map(b => seg(c, b, now)).join(''); return r
+}
+const rowOf = n => fill(rows.find(x => +x.dataset.n === +n));
 function seg(c, b, now) {
   const w = (b.e - b.s) / MIN * ppm, m = blockMore(b), y = b.list[0].it.y, on = b.s <= now && b.e > now;
-  return `<button class="seg f${on ? ' now' : b.e <= now ? ' past' : ''}${remind.some(r => r.n === c.num && r.s === b.s) ? ' mem' : ''}${w < 64 ? ' slim' : ''}" data-c="${c.num}" data-s="${b.s}" style="left:${(b.s - t0) / MIN * ppm}px;width:${w - 4}px"><span><b>${esc(blockTitle(b))}</b><small>${m || (y ? y + ', ' : '') + dur(b.e - b.s)}</small></span></button>`
+  const t = blockTitle(b), two = tmx.measureText(t).width > w - 4 - parseFloat(tmx.font.slice(4)) * 1.5;      // passt der Titel nicht in eine Zeile, bekommt er zwei
+  return `<button class="seg f${two ? ' two' : ''}${on ? ' now' : b.e <= now ? ' past' : ''}${remind.some(r => r.n === c.num && r.s === b.s) ? ' mem' : ''}${w < 46 ? ' tiny' : w < 84 ? ' slim' : ''}" data-c="${c.num}" data-s="${b.s}" style="left:${(b.s - t0) / MIN * ppm}px;width:${w - 4}px"><span><b>${esc(t)}</b><small>${m || (y ? y + ', ' : '') + dur(b.e - b.s)}</small></span></button>`
 }
 function place() {                                // Zeitachse verschieben
   if (compact) return; const x = -(view - t0) / MIN * ppm; rowsEl.style.setProperty('--x', x + 'px'); ruler.style.setProperty('--x', x + 'px');
   const nx = (Date.now() - view) / MIN * ppm, nl = $('#nowline'); nl.style.transform = `translateX(${nx}px)`; nl.style.opacity = nx >= 0 && nx < grid.clientWidth - chW() ? 1 : 0;
-  const rh = rows[0]?.offsetHeight + 6 || 60, r0 = Math.max(0, (grid.scrollTop / rh | 0) - 3), seen = rows.slice(r0, r0 + (grid.clientHeight / rh | 0) + 8);
-  for (const s of seen.flatMap(r => $$('.seg', r))) { const l = s.offsetLeft + x, w = s.offsetWidth; if (l < 0 && l + w > 0) s.firstElementChild.style.transform = `translateX(${Math.min(-l, Math.max(0, w - 90))}px)`; else if (s.firstElementChild.style.transform) s.firstElementChild.style.transform = '' }
+  const rh = rows[1] ? rows[1].offsetTop - rows[0].offsetTop : 60, r0 = Math.max(0, ((scrollTo ?? grid.scrollTop) / rh | 0) - 4), seen = rows.slice(r0, r0 + (grid.clientHeight / rh | 0) + 10); seen.forEach(fill);
+  const gw = grid.clientWidth - chW(), pd = parseFloat(tmx.font.slice(4)) * 1.4;
+  for (const s of seen.flatMap(r => $$('.seg', r))) { const l = s.offsetLeft + x, w = s.offsetWidth; const e = s.firstElementChild, off = l < 0 && l + w > 0 ? Math.min(-l, Math.max(0, w - 90)) : 0, room = Math.min(l + w, gw) - Math.max(l, 0) - pd, tr = off ? `translateX(${off}px)` : '', mw = l + w > 0 && l < gw && room < w - pd ? Math.max(40, room) + 'px' : ''; if (e.style.transform !== tr) e.style.transform = tr; if (e.style.maxWidth !== mw) e.style.maxWidth = mw; s._w ??= tmx.measureText(e.firstElementChild.textContent).width; const tw = s._w > Math.min(room, w - pd); if (tw !== s.classList.contains('two')) s.classList.toggle('two', tw) }
 }
-function shift(to) { const lo = nowView(), hi = lo + 24 * 36e5; viewTo = clamp(to, lo, hi); if (viewTo - t0 < HALF || viewTo + 2.6 * 36e5 > t0 + (S.eco ? 4 : 7) * 36e5 || viewTo === lo) { const k = sel && { c: sel.dataset.c, s: sel.dataset.s }, st = grid.scrollTop; build(true); grid.scrollTop = st; if (k) pick($(`.seg[data-c="${k.c}"][data-s="${k.s}"]`), true) } $('#jump').classList.toggle('show', viewTo > lo) }
-let plT = 0; grid.addEventListener('scroll', () => { if (!compact && !plT) plT = setTimeout(() => { plT = 0; if (!full) place() }, 90) }, { passive: true });
+function shift(to) {
+  const lo = nowView(), hi = lo + 24 * 36e5; viewTo = clamp(to, lo, hi); grid.classList.remove('slide');
+  if (viewTo - t0 < HALF || viewTo + 2.6 * 36e5 > t0 + 7 * 36e5 || viewTo === lo) { const k = sel && { c: sel.dataset.c, s: sel.dataset.s }, st = grid.scrollTop; build(true); grid.scrollTop = st; if (k) { rowOf(k.c); pick($(`.seg[data-c="${k.c}"][data-s="${k.s}"]`), true) } }
+  if (!calm) { void rowsEl.offsetWidth; grid.classList.add('slide') } view = viewTo; place(); $('#jump').classList.toggle('show', viewTo > lo)
+}
+let plR = 0; const placeSoon = () => { plR ||= requestAnimationFrame(() => { plR = 0; place() }) };
+let plT = 0; grid.addEventListener('scroll', () => { if (!compact && !plT) plT = setTimeout(() => { plT = 0; if (!full) place() }, 40) }, { passive: true });
 function markRow() { rows.forEach(r => r.classList.toggle('tuned', cur && +r.dataset.n === cur.ch.num)) }
 
 /* Fokus: ein einziger Lichtrahmen gleitet von Element zu Element */
 let scrollTo = null;
-function pick(el, quiet) {
+let yA = null; function slideY(dy, h) {
+  if (!dy || document.hidden) return; let off = 0; if (yA && yA.playState === 'running') { const m = /matrix\((.+)\)/.exec(getComputedStyle(rowsEl).transform); off = m ? +m[1].split(',')[5] : 0; yA.cancel() }
+  yA = rowsEl.animate([{ transform: `translateY(${clamp(off + dy, -h * 3, h * 3)}px)` }, { transform: 'translateY(0)' }], { duration: held > 2 ? 130 : 190, easing: held > 2 ? 'linear' : 'cubic-bezier(.16,.84,.3,1)' })
+}
+let infoT = 0; function pick(el, quiet) {
   if (!el) return; if (sel && sel !== el) sel.classList.remove('sel'); sel = el; el.classList.add('sel'); el.focus({ preventScroll: true });
   const inGrid = grid.contains(el);
-  if (inGrid) { const r = el.closest('.row'); if (r) { const top = r.offsetTop, h = r.offsetHeight, vh = grid.clientHeight, cs = scrollTo ?? grid.scrollTop, pad = h * .9; if (top - pad < cs) scrollTo = Math.max(0, top - pad); else if (top + h + pad + ruler.offsetHeight > cs + vh) scrollTo = Math.min(grid.scrollHeight - vh, top + h + pad + ruler.offsetHeight - vh); if (calm && scrollTo != null) { grid.scrollTop = scrollTo; scrollTo = null } } if (el.dataset.c) info(el) }
-  else if (el.scrollIntoView && el.closest('#chips')) { const p = $('#chips'); p.scrollTo({ left: el.offsetLeft - p.clientWidth / 2 + el.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' }) }
-  if (!quiet) { snd('move') }
+  if (inGrid) { const r = el.closest('.row'); if (r) { const top = r.offsetTop, h = r.offsetHeight, vh = grid.clientHeight, cs = scrollTo ?? grid.scrollTop, pad = h * .9; if (top - pad < cs) scrollTo = Math.max(0, top - pad); else if (top + h + pad + ruler.offsetHeight > cs + vh) scrollTo = Math.min(grid.scrollHeight - vh, top + h + pad + ruler.offsetHeight - vh); if (!compact && scrollTo != null) { const a = grid.scrollTop; grid.scrollTop = scrollTo; scrollTo = null; placeSoon(); if (!calm) slideY(grid.scrollTop - a, h) } } if (el.dataset.c) { clearTimeout(infoT); if (S.eco && !quiet) infoT = setTimeout(() => el.isConnected && info(el), 120); else info(el) } }
+  else if (el.scrollIntoView && el.closest('#chips')) { const p = $('#chips'); p.scrollTo({ left: el.offsetLeft - p.clientWidth / 2 + el.offsetWidth / 2, behavior: calm || S.eco ? 'auto' : 'smooth' }) }
+  if (!quiet && !navBusy) { snd('move') }
 }
 let g = { x: 0, y: 0, w: 0, h: 0, o: 0, vx: 0, vy: 0, vw: 0, vh: 0 }, kbd = isTV;
 function glideTick(dt) {                          // Federbewegung, jederzeit unterbrechbar
-  const sh = $('.sheet.open'), show = kbd && sel && sel.isConnected && (!sh || sh.contains(sel)) && (!full || !!sel.closest('#osd,.sheet')); let T = null;
+  if (root._k !== kbd) root.classList.toggle('kbd', root._k = kbd); const sh = $('.sheet.open'), show = !S.eco && kbd && sel && sel.isConnected && !(grid.contains(sel) && !compact) && (!sh || sh.contains(sel)) && (!full || !!sel.closest('#osd,.sheet')); let T = null; if (!show && g.o < .01) { g.o = 0; if (glide.style.opacity !== '0') glide.style.opacity = 0; return }
   if (show) { const r = sel.getBoundingClientRect(); let l = r.left, w = r.width, t = r.top, b = r.bottom; if (sel.classList.contains('seg') && !compact) { const G = grid.getBoundingClientRect(), L = G.left + chW(); const rr = Math.min(r.right, G.right); l = Math.max(l, L); w = Math.max(24, rr - l) } if (w > 0) T = { x: l, y: t, w, h: b - t } }
   const k = calm ? 1 : 0; g.o += ((T ? 1 : 0) - g.o) * Math.min(1, dt * 14);
   if (T) { if (g.o < .05 || k) { Object.assign(g, T, { vx: 0, vy: 0, vw: 0, vh: 0 }) } else { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++)for (const p of ['x', 'y', 'w', 'h']) { const a = (T[p] - g[p]) * 620 - g['v' + p] * 42; g['v' + p] += a * h; g[p] += g['v' + p] * h } } }
@@ -290,7 +315,7 @@ const acts = $('#acts');
 function info(el) {                               // Infobereich neben dem Bild
   const c = byNum(+el.dataset.c), s = el.dataset.s ? +el.dataset.s : blockAt(c, Date.now()).s, b = blockAt(c, s + 1), now = Date.now(), live = b.s <= now && b.e > now, air = live ? (x => x.ad || x.part > 0 || x.parts > 1 ? { ...b.list[0], s: b.s, e: b.e } : x)(onAir(c, now)) : b.list[0];
   const sk = live && cur && cur.ch === c && cur.sk ? cur : null, air2 = sk ? { it: cur.it } : air, key = c.num + ':' + (sk ? keyOf(cur.it) : air.s); const I = $('#info'); I.style.setProperty('--h', c.hue);
-  if (I.dataset.k !== key) { I.dataset.k = key; if (!calm) { $('#what').getAnimations().forEach(a => a.cancel()); $('#what').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
+  if (I.dataset.k !== key) { I.dataset.k = key; if (!calm && !S.eco) { $('#what').getAnimations().forEach(a => a.cancel()); $('#what').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
     $('#what').innerHTML = `<p class="who">${badge(c)}<span>${c.num}</span> ${esc(c.name)}${cur && cur.ch === c ? '<span class="see" hidden><i></i><span></span></span>' : ''}</p><h2>${esc(air2.it.t)}</h2><p class="when">${sk ? `Skipped ahead, ${dur(cur.it.d)}` : live ? `<span class="wide">Since ${hm(air.s)}, </span>${dur(air.e - now)} left` : `${new Date(b.s).toDateString() === new Date().toDateString() ? 'Today' : 'Tomorrow'} at ${hm(b.s)}, ${dur(b.e - b.s)}`}${air2.it.y ? `, from ${air2.it.y}` : ''}${air2.it.a ? '' : ', no sound'}${c.group !== 'own' && LANGS[air2.it.lg] && air2.it.lg !== 'x' ? `<span class="fl">${flag(air2.it.lg)}<span class="wide">${LANGS[air2.it.lg]}</span></span>` : ''}</p><i class="bar"><i style="transform:scaleX(${sk ? 0 : live ? clamp((now - air.s) / (air.e - air.s), 0, 1) : 0})"></i></i><p class="desc">${esc(c.desc)}${!sk && b.list.length > 1 ? ` Also in this block: ${b.list.slice(1, 4).map(x => esc(x.it.t)).join(', ')}${b.list.length > 4 ? ' and more.' : '.'}` : ''}</p>` }
   paintSeen(); const on = cur && cur.ch === c; acts.dataset.c = c.num; acts.dataset.s = b.s; $('[data-act=watch]', acts).innerHTML = live ? ico(on ? 'full' : 'play') + `<span>${on ? 'Full screen' : 'Tune in'}</span>` : ico('bell') + `<span>${remind.some(r => r.n === c.num && r.s === b.s) ? 'Cancel reminder' : 'Remind me'}</span>`; $('[data-act=begin]', acts).hidden = false; $('[data-act=fav]', acts).classList.toggle('on', favs.has(c.num)); $('[data-act=edit]', acts).hidden = c.group !== 'own';
   const nx = live ? nextUp(c) : { b: blockAt(c, b.e + 1), i: 0 }; $('#nText').textContent = 'Next: ' + (live ? nextName(c) : nx.b.list[nx.i].it.t); $('#nextRow [data-act=skip]').hidden = !live || c.uniq < 2 && c.items[0].k !== 'ytl'; $('#nextRow [data-act=live]').hidden = !(on && cur.sk);
@@ -318,7 +343,7 @@ function setFull(f) { if (full === f) return; full = f; document.body.classList.
 let osdT; function osd(on, hold) { clearTimeout(osdT); document.body.classList.toggle('osd', !!on && full); if (on && full) { paintNow(); if (!hold) osdT = setTimeout(() => { if (!pPaused() && !$('#osd').contains(document.activeElement)) osd(false); else osdT = setTimeout(() => osd(false), 5000) }, 4200) } else if (full) { sel = null; document.activeElement?.blur() } }
 function dial(d) {
   const n = CH.length, D = $('#dial .in'); D.innerHTML = [-3, -2, -1, 0, 1, 2, 3].map(k => { const c = CH[(cur.ch.i + k + n * 2) % n]; return `<div class="${k ? '' : 'me'}" style="--h:${c.hue}">${badge(c)}<em>${c.num}</em><span>${esc(c.name)}</span></div>` }).join('');
-  if (d && !calm) { D.getAnimations().forEach(a => a.cancel()); const h = D.firstElementChild.offsetHeight; D.animate([{ transform: `translateY(${d * h}px)` }, { transform: `translateY(${-d * 5}px)`, offset: .7 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
+  if (d && !calm && !S.eco) { D.getAnimations().forEach(a => a.cancel()); const h = D.firstElementChild.offsetHeight; D.animate([{ transform: `translateY(${d * h}px)` }, { transform: `translateY(${-d * 5}px)`, offset: .7 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
 }
 function paintNow() {
   if (!cur) return; const { ch: c, it } = cur, now = Date.now(), O = $('#osd'); O.style.setProperty('--h', c.hue); document.body.classList.toggle('behind', !cur.live); document.body.style.setProperty('--h', c.hue);
@@ -330,6 +355,7 @@ const clock = s => { s = Math.max(0, s | 0); const h = s / 3600 | 0, m = (s / 60
 $('#oTrack').addEventListener('click', e => { const r = $('#oBar').getBoundingClientRect(), t = clamp((e.clientX - r.left) / r.width, 0, 1) * cur.it.d / 1000; seek(t) });
 function seek(t) { if (nOn) return; cur.live = false; pSeek(clamp(t, 0, (pDur() || 1) - 1)); paintNow(); osd(true) }
 function flash(k) { const f = $('#flash'); f.innerHTML = ico(k); f.getAnimations().forEach(a => a.cancel()); f.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .25 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.12)' }], { duration: 620, easing: 'ease-out' }) }
+new MutationObserver(() => tv.classList.toggle('noted', !$('#note').hidden)).observe($('#note'), { attributes: true, attributeFilter: ['hidden'] });
 let toastT; function toast(t, act) { const e = $('#toast'); e.innerHTML = `<span>${esc(t)}</span>` + (act ? `<button class="btn f" id="tAct">${esc(act[0])}</button>` : ''); e.classList.add('show'); if (act) $('#tAct').onclick = () => { act[1](); e.classList.remove('show') }; clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), act ? 12000 : 3400) }
 function note(h, p, retry, link) { const l = $('#noteLink'); l.hidden = !link; if (link) l.href = link; const n = $('#note'); n.hidden = false; $('b', n).textContent = h; $('p', n).textContent = p; $('button', n).hidden = !retry }
 $('#note button').onclick = () => { fails = 0; broken = {}; store.set('broken', broken); $('#note').hidden = true; setCur(cur.ch, { fast: true }) };
@@ -342,7 +368,7 @@ const A = {
   skip() { const c = full ? cur.ch : byNum(+acts.dataset.c) || cur.ch; skipTo(c); snd('ok'); hiss(); buzz(10); if (full) osd(true); else { $('#info').dataset.k = ''; info({ dataset: { c: c.num } }) } },
   live() { setCur(cur.ch, { fast: true }); snd('ok'); osd(true) },
   pause: pauseToggle,
-  fav() { const n = full ? cur.ch.num : +acts.dataset.c; favs.has(n) ? favs.delete(n) : favs.add(n); store.set('favs', [...favs]); snd('ok'); buzz(12); toast(`${byNum(n).name} ${favs.has(n) ? 'added to favorites.' : 'removed from favorites.'}`); $$('[data-act=fav]').forEach(b => { b.classList.toggle('on', favs.has(n)); if (!calm) $('svg', b).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.600,.5,1)' }) }); if (!full) { const k = sel?.dataset, st = grid.scrollTop, inG = grid.contains(sel); chips(); build(true); grid.scrollTop = st; if (inG) pick($(`.${k.s ? 'seg' : 'chan'}[data-c="${k.c}"]${k.s ? `[data-s="${k.s}"]` : ''}`) || $('.chip'), true) } },
+  fav() { const n = full ? cur.ch.num : +acts.dataset.c; favs.has(n) ? favs.delete(n) : favs.add(n); store.set('favs', [...favs]); snd('ok'); buzz(12); toast(`${byNum(n).name} ${favs.has(n) ? 'added to favorites.' : 'removed from favorites.'}`); $$('[data-act=fav]').forEach(b => { b.classList.toggle('on', favs.has(n)); if (!calm) $('svg', b).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.600,.5,1)' }) }); if (!full) { const k = sel?.dataset, st = grid.scrollTop, inG = grid.contains(sel); chips(); build(true); grid.scrollTop = st; if (inG) rowOf(k.c), pick($(`.${k.s ? 'seg' : 'chan'}[data-c="${k.c}"]${k.s ? `[data-s="${k.s}"]` : ''}`) || $('.chip'), true) } },
   mute() { unlocked = true; setMuted(!v.muted ? true : false); snd('ok') },
   thru() { thru(12000); osd(false); snd('ok'); toast('The player takes your taps for 12 seconds. After that, swiping changes channels again.') },
   guide() { setFull(false) }, full() { setFull(true) },
@@ -362,7 +388,7 @@ function choose(c, s) {
   if (cur.ch === c && cur.live) return setFull(true);
   setCur(c, { fast: true }); hiss(); buzz(10); const e = sel && grid.contains(sel) ? sel : $(`.row[data-n="${c.num}"] .chan`); e && info(e);
 }
-function focusRow(n, quiet = true) { const r = rows.find(x => +x.dataset.n === n) || rows[0]; if (r) { pick($('.seg.now', r) || $('.chan', r), quiet); if (scrollTo != null) { grid.scrollTop = scrollTo; scrollTo = null } } }
+function focusRow(n, quiet = true) { const r = fill(rows.find(x => +x.dataset.n === n) || rows[0]); if (r) { pick($('.seg.now', r) || $('.chan', r), quiet); if (scrollTo != null) { grid.scrollTop = scrollTo; scrollTo = null } } }
 document.addEventListener('click', e => {
   const b = e.target.closest('button,a,[data-act]'); if (!b) return;
   if (b.dataset.act) { A[b.dataset.act](b); return }
@@ -384,17 +410,17 @@ function spatial(dir, scope) {
   for (const e of F) { if (e === c) continue; const r = e.getBoundingClientRect(), x = clamp(ax, r.left, r.right) - ax, y = clamp(ay, r.top, r.bottom) - ay, cx = r.left + r.width / 2 - ax, cy = r.top + r.height / 2 - ay; let m, o; if (dir === 'L') { if (r.right > a.left + 3) continue; m = a.left - r.right; o = Math.abs(y) } if (dir === 'R') { if (r.left < a.right - 3) continue; m = r.left - a.right; o = Math.abs(y) } if (dir === 'U') { if (r.bottom > a.top + 3) continue; m = a.top - r.bottom; o = Math.abs(x) } if (dir === 'D') { if (r.top < a.bottom - 3) continue; m = r.top - a.bottom; o = Math.abs(x) } const d = m + o * 2.5 + (Math.abs(cx) + Math.abs(cy)) * .02; if (d < bd) { bd = d; best = e } }
   if (best) pick(best); return best;
 }
-function gridMove(dir) {
+function gridMove(dir, by = 1) {
   const row = sel.closest('.row'), i = rows.indexOf(row);
   if (dir === 'U' || dir === 'D') {
-    const n = rows[i + (dir === 'D' ? 1 : -1)]; if (!n) { if (dir === 'U') pick($('.chip[aria-pressed=true]')); return }
+    const n = fill(dir === 'D' ? i === rows.length - 1 ? null : rows[Math.min(rows.length - 1, i + by)] : i ? rows[Math.max(0, i - by)] : null); if (!n) { if (dir === 'U') pick($('.chip[aria-pressed=true]')); return }
     if (compact) return pick($('.seg', n)); if (sel.classList.contains('chan')) return pick($('.chan', n));
-    const t = clamp(Math.max(+sel.dataset.s, viewTo) + MIN, Math.min(Date.now(), viewTo + 2 * 36e5), 9e15), S2 = $$('.seg', n); return pick(S2.filter(x => +x.dataset.s <= t).pop() || S2[0])
+    const t = clamp(Math.max(+sel.dataset.s, viewTo) + MIN, Math.min(Date.now(), viewTo + VIS * .8 * MIN), 9e15), S2 = $$('.seg', n); return pick(S2.filter(x => +x.dataset.s <= t).pop() || S2[0])
   }
   if (compact) return; let n;
   if (dir === 'L') { if (sel.classList.contains('chan')) return; n = sel.previousElementSibling; if (!n || n.classList.contains('past') || sel.classList.contains('now')) { return pick($('.chan', row)) } }
   else n = sel.classList.contains('chan') ? $('.seg.now', row) || $('.seg:not(.past)', row) : sel.nextElementSibling;
-  if (!n) return; pick(n); const s = +n.dataset.s; if (s > viewTo + 1.7 * 36e5 || s < viewTo) shift(Math.floor((s - 12 * MIN) / HALF) * HALF)
+  if (!n) return; pick(n); const s = +n.dataset.s; if (s > viewTo + VIS * .62 * MIN || s < viewTo) shift(Math.floor((s - 12 * MIN) / HALF) * HALF)
 }
 const DIR = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' };
 addEventListener('keydown', e => {
@@ -404,18 +430,18 @@ addEventListener('keydown', e => {
   if (inp) { if (k === 'ArrowDown') { e.preventDefault(); const h = $('#hits .f'); h && pick(h) } if (k === 'Enter') { $('#hits .f')?.click() } return }
   if (sh) { if (d) { e.preventDefault(); if (!spatial(d, sh) && d === 'U' && sh.id === 'search') $('#q').focus() } return }
   if (/^\d$/.test(k)) return digit(k);
-  if (k === 'PageUp' || k === 'ChannelUp') { e.preventDefault(); return full ? zap(1) : (setCur(CH[(cur.ch.i + 1) % CH.length]), hiss(), focusRow(cur.ch.num)) }
-  if (k === 'PageDown' || k === 'ChannelDown') { e.preventDefault(); return full ? zap(-1) : (setCur(CH[(cur.ch.i - 1 + CH.length) % CH.length]), hiss(), focusRow(cur.ch.num)) }
+  if (k === 'PageUp' || k === 'ChannelUp') { e.preventDefault(); return full ? nav('zap', 1) : (setCur(CH[(cur.ch.i + 1) % CH.length]), hiss(), focusRow(cur.ch.num)) }
+  if (k === 'PageDown' || k === 'ChannelDown') { e.preventDefault(); return full ? nav('zap', -1) : (setCur(CH[(cur.ch.i - 1 + CH.length) % CH.length]), hiss(), focusRow(cur.ch.num)) }
   if (k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || (k === ' ' && full)) { e.preventDefault(); return pauseToggle() }
   if (k === 'MediaTrackNext') return A.skip(); if (k === 'MediaFastForward') return seek(pTime() + 30); if (k === 'MediaRewind') return seek(pTime() - 30);
   const L = k.toLowerCase(); const M = { m: 'mute', f: 'fav', l: 'live', s: 'sleep', '/': 'search', t: 'theme', v: 'begin', z: 'random', c: 'look', n: 'skip', g: full ? 'guide' : 'full' }; if (M[L]) { e.preventDefault(); return A[M[L]]($(`[data-act=${M[L]}]`)) }
   if (full) {
     const inO = $('#osd').contains(document.activeElement) && document.body.classList.contains('osd');
-    if (inO) { if (d === 'L' || d === 'R') { e.preventDefault(); spatial(d, $('#osd')); osd(true) } else if (d) { e.preventDefault(); document.activeElement.blur(); sel = null; zap(d === 'U' ? 1 : -1) } else if (k === 'Enter') osd(true); return }
-    if (d === 'U' || d === 'D') { e.preventDefault(); return zap(d === 'U' ? 1 : -1) }
+    if (inO) { if (d === 'L' || d === 'R') { e.preventDefault(); spatial(d, $('#osd')); osd(true) } else if (d) { e.preventDefault(); document.activeElement.blur(); sel = null; nav('zap', d === 'U' ? 1 : -1, e.repeat) } else if (k === 'Enter') osd(true); return }
+    if (d === 'U' || d === 'D') { e.preventDefault(); return nav('zap', d === 'U' ? 1 : -1, e.repeat) }
     if (d || k === 'Enter') { e.preventDefault(); osd(true); pick($('#osd .main')); return } return
   }
-  if (d) { e.preventDefault(); if (!sel || !sel.isConnected) return focusRow(cur.ch.num, false); if (grid.contains(sel) && sel.closest('.row')) return gridMove(d); if (!spatial(d, $('#app')) && d === 'D') focusRow(cur.ch.num, false) }
+  if (d) { e.preventDefault(); if (!sel || !sel.isConnected) return focusRow(cur.ch.num, false); if (grid.contains(sel) && sel.closest('.row')) return nav('grid', d, e.repeat); if (!spatial(d, $('#app')) && d === 'D') focusRow(cur.ch.num, false) }
 });
 /* Eingebettete Player: nur auf Wunsch kurz direkt bedienbar (z. B. „Skip ad“), sonst gehört das ganze Bild dem Umschalten */
 let thruT; function thru(ms) { clearTimeout(thruT); document.body.classList.toggle('thru', ms > 0); if (ms > 0 && ms < 1e9) thruT = setTimeout(() => document.body.classList.remove('thru'), ms) }
@@ -444,6 +470,7 @@ async function logCopy() {
 function logShare() { const t = logText(); if (window.MTV?.share) return MTV.share(t); if (navigator.share) return navigator.share({ title: 'FTV log', text: t }).catch(() => { }); logCopy() }
 let sheetBack = null;
 function sheet(id) {
+  document.body.classList.toggle('lookopen', id === 'look');
   const o = $('.sheet.open'); if (o && !id) { o.classList.remove('open'); $('#shade').classList.remove('on'); snd('back'); sheetBack?.isConnected ? pick(sheetBack, true) : !full && focusRow(cur.ch.num); return } if (!id) return; sheetBack = sel; const s = $('#' + id); s.classList.add('open'); $('#shade').classList.add('on'); snd('ok');
   if (id === 'settings') { paintLog(); paintChanN(); paintAcc() } if (id === 'look') paintLook(); if (id === 'chans') paintChans(); if (id === 'log') { const b = $('#logBox'); b.value = logText(); setTimeout(() => { b.scrollTop = b.scrollHeight }, 80) }
   if (id === 'search') { $('#q').value = ''; hits(''); siteHits(''); webRun++; $('#web').hidden = $('#ia').hidden = true; setTimeout(() => $('#q').focus(), 60) } else if (id === 'own') setTimeout(() => isTV ? pick($('#oName')) : $('#oName').focus(), 80); else setTimeout(() => pick($('.f[aria-checked=true]', s) || $('.f', s), true), 60)
@@ -474,8 +501,8 @@ let iaFiles = [];
 function iaPlay(x) { sheet(null); setCur(cur.ch, { item: { id: 'own', own: -1, f: x.u, u: x.u, k: x.k, t: x.t, d: (x.d || 600) * 1000, a: 1, y: 0 }, fast: true }); setFull(true); toast('From the Internet Archive. Press Live to go back.') }
 $('#search').addEventListener('click', async e => {
   const t = e.target, a = t.closest('[data-ia]'), p = t.closest('[data-iaadd]'), f = t.closest('[data-iaf]');
-  if (a) { const L = await iaGet(+a.dataset.ia, a); if (!L) return; if (L.length === 1) return iaPlay(L[0]); iaFiles = L; $('#iaList').innerHTML = `<button class="btn f" id="iaBack">${ico('start')}<span>Back to results</span></button><p class="sub2">${esc(one(iaDocs[+a.dataset.ia].title))}: ${L.length} videos</p>` + L.map((x, i) => `<button class="hit f" data-iaf="${i}"><span><b>${esc(x.t)}</b><small>${dur(x.d * 1000)}</small></span></button>`).join(''); $('#iaMore').hidden = true; $('#iaBack').onclick = () => { iaPage--; iaDocs = []; iaPage = 1; iaSearch($('#q').value) }; $('#ia').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }) }
-  else if (p) { const L = await iaGet(+p.dataset.iaadd, p); if (!L) return; sheet(null); openOwn(OWN.at(-1)?.num); for (const x of L) if (!W.items.some(y => y.u === x.u)) W.items.push(x); $('#oMsg').textContent = `${L.length} ${L.length === 1 ? 'video' : 'videos'} added from the Internet Archive. Save when you’re done.`; paintOwn() }
+  if (a) { const L = await iaGet(+a.dataset.ia, a); if (!L) return; if (L.length === 1) return iaPlay(L[0]); iaFiles = L; $('#iaList').innerHTML = `<button class="btn f" id="iaBack">${ico('start')}<span>Back to results</span></button><p class="sub2">${esc(one(iaDocs[+a.dataset.ia].title))}: ${L.length} videos</p>` + L.map((x, i) => `<button class="hit f" data-iaf="${i}"><span><b>${esc(x.t)}</b><small>${dur(x.d * 1000)}</small></span></button>`).join(''); $('#iaMore').hidden = true; $('#iaBack').onclick = () => { iaPage--; iaDocs = []; iaPage = 1; iaSearch($('#q').value) }; $('#ia').scrollIntoView({ block: 'start', behavior: calm || S.eco ? 'auto' : 'smooth' }) }
+  else if (p) { const L = await iaGet(+p.dataset.iaadd, p); if (!L) return; sheet(null); openOwn(OWN[OWN.length - 1]?.num); for (const x of L) if (!W.items.some(y => y.u === x.u)) W.items.push(x); $('#oMsg').textContent = `${L.length} ${L.length === 1 ? 'video' : 'videos'} added from the Internet Archive. Save when you’re done.`; paintOwn() }
   else if (f) iaPlay(iaFiles[+f.dataset.iaf])
 });
 $('#iaMore').onclick = () => { iaPage++; iaSearch($('#q').value, true) }; $('#iaDe').onclick = () => { iaDe = !iaDe; store.set('iaDe', iaDe); snd('ok'); iaSearch($('#q').value) };
@@ -494,7 +521,7 @@ function setTheme(n, b) {
 let pt = 0; function loop(t) {
   const dt = Math.min(.05, (t - pt) / 1000 || .016); pt = t; glideTick(dt); if (nOn) drawNoise(t); drawAmbi(t);
   if (scrollTo != null) { const d = scrollTo - grid.scrollTop; if (Math.abs(d) < 1) { grid.scrollTop = scrollTo; scrollTo = null } else grid.scrollTop += Math.sign(d) * Math.max(1, Math.abs(d) * Math.min(1, dt * 15)) }
-  if (!compact && view !== viewTo) { const d = viewTo - view; view = calm || Math.abs(d) < 4000 ? viewTo : view + d * Math.min(1, dt * 13); place() }
+  if (!compact && view !== viewTo) { view = viewTo; place() }
   if (S.eco && full && !nOn) setTimeout(() => requestAnimationFrame(loop), 300); else requestAnimationFrame(loop)
 }
 let minute = 0; function tick() {
@@ -502,7 +529,7 @@ let minute = 0; function tick() {
   if (cur?.live && !noLive(cur.it) && n >= cur.e && !tv.classList.contains('static')) { if (cur.parts > 1 || cur.ad || pTime() > pDur() - 1 || n > cur.e + 20000 + clamp(liveOff() - pTime(), 0, 240) * 1000) setCur(cur.ch, { fast: true }) }
   for (const r of remind.slice()) if (n > r.s - 45000) { remind.splice(remind.indexOf(r), 1); saveRemind(); if (byNum(r.n) && n < r.s + 10 * MIN) { toast(`Coming up on ${byNum(r.n)?.name}: ${r.t}`, ['Switch', () => { setCur(byNum(r.n), { fast: true }); if (full) { dial(0); osd(true) } }]); snd('ok') } }
   if (sleep.at) { const L = sleep.at - n; if (L < 20000) pVol(clamp(L / 20000, 0, 1)); if (L <= 0) { sleep = { at: 0, i: 0 }; pPause(); document.body.classList.add('asleep'); $$('[data-act=sleep]').forEach(b => b.classList.remove('on')) } }
-  const m = n / MIN | 0; if (m !== minute) { minute = m; if (!full && !$('.sheet.open')) { const k = sel && grid.contains(sel) ? { c: sel.dataset.c, s: sel.dataset.s } : null, st = grid.scrollTop, atNow = viewTo < nowView(); if (atNow) view = viewTo = nowView(); build(true); grid.scrollTop = st; if (k) { const e = $(`.${k.s ? 'seg' : 'chan'}[data-c="${k.c}"]${k.s ? `[data-s="${k.s}"]` : ''}`) || $(`.row[data-n="${k.c}"] .now`); if (e) { $('#info').dataset.k = ''; pick(e, true) } } } }
+  const m = n / MIN | 0; if (m !== minute) { minute = m; if (!full && !$('.sheet.open')) { const k = sel && grid.contains(sel) ? { c: sel.dataset.c, s: sel.dataset.s } : null, st = grid.scrollTop, atNow = viewTo < nowView(); if (atNow) view = viewTo = nowView(); build(true); grid.scrollTop = st; if (k) { rowOf(k.c); const e = $(`.${k.s ? 'seg' : 'chan'}[data-c="${k.c}"]${k.s ? `[data-s="${k.s}"]` : ''}`) || $(`.row[data-n="${k.c}"] .now`); if (e) { $('#info').dataset.k = ''; pick(e, true) } } } }
 }
 $('#sleepy').onclick = wake; addEventListener('keydown', e => { if (document.body.classList.contains('asleep')) { e.stopImmediatePropagation(); wake() } }, true);
 function wake() { document.body.classList.remove('asleep'); pVol(1); setCur(cur.ch, { fast: true }) }

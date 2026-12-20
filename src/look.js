@@ -25,7 +25,7 @@ function paintLook() {
   const c = cur?.ch, fix = +S.first ? byNum(+S.first) : c;
   $('#sets').innerHTML = SETS.map(([k, n, o, d]) => o ? `<div class="set"><b>${n}</b>${d ? `<small>${d}</small>` : ''}<div class="pillrow" role="group" aria-label="${n}">${o.map(([x, t]) => k === 'bg' && x === 'own' && isTV ? '' : `<button class="btn f" data-set="${k}" data-val='${JSON.stringify(x)}' aria-pressed="${x === 'this' ? !!+S.first : S[k] === x}"><span>${esc(t || (fix ? fix.num + ' ' + fix.name : ''))}</span></button>`).join('')}</div></div>` : `<button class="opt f" data-set="${k}" role="switch" aria-checked="${!!S[k]}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`).join('')
 }
-function redraw(keep) { save(); applyS(); fit(); build(true); if (cur) { $('#info').dataset.k = ''; const e = $(`.row[data-n="${cur.ch.num}"] .now`); e && info(e) } tick(); requestAnimationFrame(() => fit()); if (keep) { paintLook(); const e = $(keep); e && pick(e, true) } }
+function redraw(keep) { save(); applyS(); fit(); build(true); if (cur) { $('#info').dataset.k = ''; const e = rowOf(cur.ch.num) && $(`.row[data-n="${cur.ch.num}"] .now`); e && info(e) } tick(); requestAnimationFrame(() => fit()); if (keep) { paintLook(); const e = $(keep); e && pick(e, true) } }
 $('#look').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if ('acc' in b.dataset) { S.acc = b.dataset.acc === '' ? null : +b.dataset.acc; snd('ok'); return redraw(`.sw[data-acc="${b.dataset.acc}"]`) }
