@@ -2,6 +2,7 @@
 const CHEV = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 const ACCS = [[null, 'Theme color'], [4, 'Red'], [24, 'Orange'], [46, 'Yellow'], [100, 'Green'], [172, 'Turquoise'], [208, 'Blue'], [262, 'Violet'], [325, 'Pink']];
 const SETS = [
+  ['lay', 'Layout', [['big', 'Big picture'], ['time', 'Timeline']], 'For wide screens. Big picture shows the channel list on the right'],
   ['zoom', 'Text size', [[.9, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.3, 'Larger']]],
   ['dens', 'Channel list', [[.86, 'Compact'], [1, 'Normal'], [1.2, 'Roomy']]],
   ['corner', 'Corners', [['', 'Theme'], ['sq', 'Square'], ['ro', 'Round']]],
@@ -14,7 +15,7 @@ const SETS = [
   ['fsclock', 'Clock in full screen', null, 'Top right'],
   ['fullstart', 'Start in full screen', null, 'Skips the guide when you open FTV']
 ];
-const LOOK0 = { zoom: 1, dens: 1, corner: '', acc: null, bg: '', live: true, pic: 'contain', bug: false, fsclock: false, h12: false, first: 'last', fullstart: false };
+const LOOK0 = { zoom: 1, dens: 1, corner: '', acc: null, bg: '', live: true, pic: 'contain', bug: false, fsclock: false, h12: false, first: 'last', fullstart: false, lay: '' };
 function applyLook() {
   const R = root.style, own = S.bg === 'own' && store.get('photo', ''); R.setProperty('--z', S.zoom); R.setProperty('--rd', S.dens * Math.max(1, S.zoom)); root.classList.toggle('acc', S.acc != null); if (S.acc != null) R.setProperty('--ac', S.acc);
   for (const [k, c] of [['sq', S.corner === 'sq'], ['ro', S.corner === 'ro'], ['nolive', !S.live], ['bgglow', S.bg === 'glow'], ['bgplain', S.bg === 'plain'], ['bgown', !!own], ['bug', S.bug], ['fsclock', S.fsclock]]) root.classList.toggle(k, c);
@@ -23,7 +24,7 @@ function applyLook() {
 function paintLook() {
   $('#accs').innerHTML = ACCS.map(([h, n]) => `<button class="sw f${h == null ? ' no' : ''}" data-acc="${h ?? ''}" aria-pressed="${S.acc === h}" aria-label="${n}" title="${n}" style="--c:${h ?? 0}"></button>`).join('') + `<input id="accR" class="f hue" type="range" min="0" max="359" aria-label="Any color" value="${S.acc ?? 208}" style="--h:${S.acc ?? 208}">`;
   const c = cur?.ch, fix = +S.first ? byNum(+S.first) : c;
-  $('#sets').innerHTML = SETS.map(([k, n, o, d]) => o ? `<div class="set"><b>${n}</b>${d ? `<small>${d}</small>` : ''}<div class="pillrow" role="group" aria-label="${n}">${o.map(([x, t]) => k === 'bg' && x === 'own' && isTV ? '' : `<button class="btn f" data-set="${k}" data-val='${JSON.stringify(x)}' aria-pressed="${x === 'this' ? !!+S.first : S[k] === x}"><span>${esc(t || (fix ? fix.num + ' ' + fix.name : ''))}</span></button>`).join('')}</div></div>` : `<button class="opt f" data-set="${k}" role="switch" aria-checked="${!!S[k]}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`).join('')
+  $('#sets').innerHTML = SETS.filter(s => s[0] !== 'lay' || !compact).map(([k, n, o, d]) => o ? `<div class="set"><b>${n}</b>${d ? `<small>${d}</small>` : ''}<div class="pillrow" role="group" aria-label="${n}">${o.map(([x, t]) => k === 'bg' && x === 'own' && isTV ? '' : `<button class="btn f" data-set="${k}" data-val='${JSON.stringify(x)}' aria-pressed="${x === 'this' ? !!+S.first : (k === 'lay' ? (cine ? 'big' : 'time') === x : S[k] === x)}"><span>${esc(t || (fix ? fix.num + ' ' + fix.name : ''))}</span></button>`).join('')}</div></div>` : `<button class="opt f" data-set="${k}" role="switch" aria-checked="${!!S[k]}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`).join('')
 }
 function redraw(keep) { save(); applyS(); fit(); build(true); if (cur) { $('#info').dataset.k = ''; const e = rowOf(cur.ch.num) && $(`.row[data-n="${cur.ch.num}"] .now`); e && info(e) } tick(); requestAnimationFrame(() => fit()); if (keep) { paintLook(); const e = $(keep); e && pick(e, true) } }
 $('#look').addEventListener('click', e => {

@@ -1,4 +1,4 @@
-const VER = '1.3.3';
+const VER = '1.4';
 /* FTV – Programm-Logik. Alles läuft im Browser, kein Server nötig. */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, tv = $('#tv'), VID = $$('.vid'); let v = VID[0];
@@ -12,7 +12,7 @@ const store = {
 const APP = / FTV(-TV)?\//.test(navigator.userAgent), isTV = /\bAFT|BRAVIA|Android TV|SmartTV|GoogleTV|FTV-TV/i.test(navigator.userAgent);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const PIXU = {}; for (const k in PIX) PIXU[k] = URL.createObjectURL(new Blob([Uint8Array.from(atob(PIX[k]), x => x.charCodeAt(0))], { type: 'image/webp' }));   // 3D-Emojis (Fluent Emoji, Microsoft, MIT)
-const S = Object.assign({ react: true, warm: true, noads: true, theme: 'glas', static: true, sounds: true, breaks: true, crt: false, eco: isTV, zoom: 1, dens: 1, corner: '', acc: null, bg: '', live: true, pic: 'contain', bug: false, fsclock: false, h12: false, first: 'last', fullstart: false }, store.get('settings', {}));
+const S = Object.assign({ react: true, warm: true, noads: true, theme: 'glas', static: true, sounds: true, breaks: true, crt: false, eco: isTV, zoom: 1, dens: 1, corner: '', acc: null, bg: '', live: true, pic: 'contain', bug: false, fsclock: false, h12: false, first: 'last', fullstart: false, lay: '' }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 let favs = new Set(store.get('favs', [])), broken = store.get('broken', {}), remind = store.get('remind', []), hide = new Set(store.get('hide', []));
 
@@ -188,7 +188,7 @@ const nextName = c => { if (c.uniq < 2 && c.items[0].k === 'ytl') return 'the ne
 function skipTo(c) { if (cur.it.k === 'ytl' && c === cur.ch && E.on) return void ytCmd('nextVideo'); const n = nextUp(c); setCur(c, { item: n.b.list[n.i].it, fast: true, sk: n }) }
 function paintSkip() {
   if (!cur) return; $('#oNext').textContent = (cur.ad ? 'Ad break. ' : '') + 'Next: ' + nextName(cur.ch); $('#osd [data-act=skip]').hidden = cur.ch.uniq < 2 && cur.it.k !== 'ytl';
-  if (!full && acts.dataset.c) { const n = +acts.dataset.c, e = $(`.row[data-n="${n}"] .seg.now`); if (n === cur.ch.num) { $('#info').dataset.k = ''; info(e || { dataset: { c: n } }) } if (e && compact && cur.ch.num === n) $('small', e).textContent = cur.sk ? cur.it.t : blockTitle(blockAt(cur.ch, Date.now())) }
+  if (!full && acts.dataset.c) { const n = +acts.dataset.c, e = $(`.row[data-n="${n}"] .seg.now`); if (n === cur.ch.num) { $('#info').dataset.k = ''; info(e || { dataset: { c: n } }) } if (e && lst && cur.ch.num === n) $('small', e).textContent = cur.sk ? cur.it.t : blockTitle(blockAt(cur.ch, Date.now())) }
 }
 function ended() { if (cur.sk) return skipTo(cur.ch); if (!cur.live) toast('Back to live.'); else if (cur.it.own && cur.e - Date.now() > 4000 && !noLive(cur.it)) return setCur(cur.ch, { item: slotAt(cur.ch, cur.e + 1).it, fast: true }); setCur(cur.ch, { fast: true }) }
 onV('ended', ended);
@@ -244,7 +244,7 @@ function drawAmbi(t) {
 
 /* ---------- Programmübersicht ---------- */
 const grid = $('#grid'), rowsEl = $('#rows'), ruler = $('#ruler'), glide = $('#glide');
-let group = store.get('group', 'all'), view = 0, viewTo = 0, t0 = 0, sel = null, full = false, rows = [], compact = false, ppm = 5;
+let group = store.get('group', 'all'), view = 0, viewTo = 0, t0 = 0, sel = null, full = false, rows = [], compact = false, lst = false, cine = false, ppm = 5;   // lst: Senderliste statt Zeitleiste, cine: großes Bild mit Liste daneben
 const HALF = 30 * MIN, chW = () => parseFloat(getComputedStyle(ruler).paddingLeft) || 0;
 const list = () => group === 'all' ? CH : group === 'fav' ? CH.filter(c => favs.has(c.num)) : CH.filter(c => c.group === group);
 const badge = c => `<span class="badge" style="--h:${TILE[c.num] ?? c.hue}"><img alt="" decoding="async" src="${PIXU[c.num] || PIXU[0]}"></span>`;
@@ -254,19 +254,19 @@ function chips() {
   if (OWN.length) g.splice(2, 0, ['own', 'My channels', CH.filter(c => c.group === 'own').length]); $('#chips').innerHTML = g.map(([k, n, c]) => `<button class="chip f" data-g="${k}" aria-pressed="${k === group}">${n}<small>${c}</small></button>`).join('') + `<button class="chip f add" data-act="own">${ico('plus')}New channel</button>`;
 }
 function build(keep) {
-  compact = innerWidth < 760 || innerWidth < 1000 && innerHeight > innerWidth; document.body.classList.toggle('compact', compact); root.classList.toggle('cmp', compact); root.classList.toggle('wide-l', !compact); const L = list(); if (!view) view = viewTo = nowView(); t0 = viewTo - 2 * HALF * 2; VIS = clamp((grid.clientWidth - chW()) / (parseFloat(getComputedStyle(grid).fontSize) || 14) * 1.95, 75, 130); ppm = compact ? 0 : (grid.clientWidth - chW()) / VIS; const CS = getComputedStyle(document.body); tmx.font = `600 ${parseFloat(getComputedStyle(grid).fontSize)}px ${CS.fontFamily}`;
+  compact = innerWidth < 760 || innerWidth < 1000 && innerHeight > innerWidth; document.body.classList.toggle('compact', compact); root.classList.toggle('cmp', compact); cine = !compact && S.lay !== 'time' && (S.lay === 'big' || !isTV) && innerWidth >= 900 && innerHeight >= 500; lst = compact || cine; root.classList.toggle('cine', cine); root.classList.toggle('wide-l', !lst); $$('[data-act=layout]').forEach(b => { b.hidden = compact || innerWidth < 900 || innerHeight < 500; $('span', b).textContent = cine ? 'Timeline' : 'Big picture' }); const L = list(); if (!view) view = viewTo = nowView(); t0 = viewTo - 2 * HALF * 2; VIS = clamp((grid.clientWidth - chW()) / (parseFloat(getComputedStyle(grid).fontSize) || 14) * 1.95, 75, 130); ppm = lst ? 0 : (grid.clientWidth - chW()) / VIS; const CS = getComputedStyle(document.body); tmx.font = `600 ${parseFloat(getComputedStyle(grid).fontSize)}px ${CS.fontFamily}`;
   const now = Date.now(); gEnd = viewTo + 5.5 * 60 * MIN;
   rowsEl.innerHTML = L.length ? L.map((c, r) => {
     let lane;
-    if (compact) { const b = blockAt(c, now); lane = `<button class="seg f now" data-c="${c.num}" data-s="${b.s}"><b>${esc(c.name)}<em>${c.num}</em></b><small>${esc(cur?.sk && cur.ch === c ? cur.it.t : blockTitle(b))}</small><i class="bar"><i style="transform:scaleX(${(now - b.s) / (b.e - b.s)})"></i></i></button>` }
+    if (lst) { const b = blockAt(c, now); lane = `<button class="seg f now" data-c="${c.num}" data-s="${b.s}"><b>${esc(c.name)}<em>${c.num}</em></b><small>${esc(cur?.sk && cur.ch === c ? cur.it.t : blockTitle(b))}</small><i class="bar"><i style="transform:scaleX(${(now - b.s) / (b.e - b.s)})"></i></i></button>` }
     else lane = '<div class="lane"><div class="in"></div></div>';
     return `<div class="row" data-r="${r}" data-n="${c.num}" style="--h:${c.hue}"><button class="chan f" data-c="${c.num}" aria-label="${c.num} ${esc(c.name)}"><em>${c.num}</em>${badge(c)}<span>${esc(c.name)}</span>${favs.has(c.num) ? '<svg class="fav" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.500A4.300 4.300 0 0112 7a4.300 4.300 0 018 2.500C20 15 12 20 12 20z"/></svg>' : ''}</button>${lane}</div>`
   }).join('') : `<p class="empty">No favorites yet. Pick a channel and press F or the heart to keep it here.</p>`;
-  rows = $$('.row', rowsEl); $('.in', ruler).innerHTML = compact ? '' : Array.from({ length: 16 }, (_, i) => t0 + i * HALF).map(t => `<time style="left:${(t - t0) / MIN * ppm}px">${hm(t)}</time>`).join('');
+  rows = $$('.row', rowsEl); $('.in', ruler).innerHTML = lst ? '' : Array.from({ length: 16 }, (_, i) => t0 + i * HALF).map(t => `<time style="left:${(t - t0) / MIN * ppm}px">${hm(t)}</time>`).join('');
   markRow(); place(); if (!keep) grid.scrollTop = 0;
 }
 let VIS = 100, gEnd = 0; const tmx = document.createElement('canvas').getContext('2d'); function fill(r) {                  // Sendungen einer Zeile erst erzeugen, wenn sie sichtbar wird
-  if (!r || compact || r._f) return r; r._f = 1; const c = byNum(+r.dataset.n), now = Date.now(); if (c) $('.lane .in', r).innerHTML = blocks(c, t0, gEnd).map(b => seg(c, b, now)).join(''); return r
+  if (!r || lst || r._f) return r; r._f = 1; const c = byNum(+r.dataset.n), now = Date.now(); if (c) $('.lane .in', r).innerHTML = blocks(c, t0, gEnd).map(b => seg(c, b, now)).join(''); return r
 }
 const rowOf = n => fill(rows.find(x => +x.dataset.n === +n));
 function seg(c, b, now) {
@@ -275,19 +275,20 @@ function seg(c, b, now) {
   return `<button class="seg f${two ? ' two' : ''}${on ? ' now' : b.e <= now ? ' past' : ''}${remind.some(r => r.n === c.num && r.s === b.s) ? ' mem' : ''}${w < 46 ? ' tiny' : w < 84 ? ' slim' : ''}" data-c="${c.num}" data-s="${b.s}" style="left:${(b.s - t0) / MIN * ppm}px;width:${w - 4}px"><span><b>${esc(t)}</b><small>${m || (y ? y + ', ' : '') + dur(b.e - b.s)}</small></span></button>`
 }
 function place() {                                // Zeitachse verschieben
-  if (compact) return; const x = -(view - t0) / MIN * ppm; rowsEl.style.setProperty('--x', x + 'px'); ruler.style.setProperty('--x', x + 'px');
+  if (lst) return; const x = -(view - t0) / MIN * ppm; rowsEl.style.setProperty('--x', x + 'px'); ruler.style.setProperty('--x', x + 'px');
   const nx = (Date.now() - view) / MIN * ppm, nl = $('#nowline'); nl.style.transform = `translateX(${nx}px)`; nl.style.opacity = nx >= 0 && nx < grid.clientWidth - chW() ? 1 : 0;
   const rh = rows[1] ? rows[1].offsetTop - rows[0].offsetTop : 60, r0 = Math.max(0, ((scrollTo ?? grid.scrollTop) / rh | 0) - 4), seen = rows.slice(r0, r0 + (grid.clientHeight / rh | 0) + 10); seen.forEach(fill);
   const gw = grid.clientWidth - chW(), pd = parseFloat(tmx.font.slice(4)) * 1.4;
   for (const s of seen.flatMap(r => $$('.seg', r))) { const l = s.offsetLeft + x, w = s.offsetWidth; const e = s.firstElementChild, off = l < 0 && l + w > 0 ? Math.min(-l, Math.max(0, w - 90)) : 0, room = Math.min(l + w, gw) - Math.max(l, 0) - pd, tr = off ? `translateX(${off}px)` : '', mw = l + w > 0 && l < gw && room < w - pd ? Math.max(40, room) + 'px' : ''; if (e.style.transform !== tr) e.style.transform = tr; if (e.style.maxWidth !== mw) e.style.maxWidth = mw; s._w ??= tmx.measureText(e.firstElementChild.textContent).width; const tw = s._w > Math.min(room, w - pd); if (tw !== s.classList.contains('two')) s.classList.toggle('two', tw) }
 }
 function shift(to) {
+  if (lst) return;
   const lo = nowView(), hi = lo + 24 * 36e5; viewTo = clamp(to, lo, hi); grid.classList.remove('slide');
   if (viewTo - t0 < HALF || viewTo + 2.6 * 36e5 > t0 + 7 * 36e5 || viewTo === lo) { const k = sel && { c: sel.dataset.c, s: sel.dataset.s }, st = grid.scrollTop; build(true); grid.scrollTop = st; if (k) { rowOf(k.c); pick($(`.seg[data-c="${k.c}"][data-s="${k.s}"]`), true) } }
   if (!calm) { void rowsEl.offsetWidth; grid.classList.add('slide') } view = viewTo; place(); $('#jump').classList.toggle('show', viewTo > lo)
 }
 let plR = 0; const placeSoon = () => { plR ||= requestAnimationFrame(() => { plR = 0; place() }) };
-let plT = 0; grid.addEventListener('scroll', () => { if (!compact && !plT) plT = setTimeout(() => { plT = 0; if (!full) place() }, 40) }, { passive: true });
+let plT = 0; grid.addEventListener('scroll', () => { if (!lst && !plT) plT = setTimeout(() => { plT = 0; if (!full) place() }, 40) }, { passive: true });
 function markRow() { rows.forEach(r => r.classList.toggle('tuned', cur && +r.dataset.n === cur.ch.num)) }
 
 /* Fokus: ein einziger Lichtrahmen gleitet von Element zu Element */
@@ -313,10 +314,11 @@ function glideTick(dt) {                          // Federbewegung, jederzeit un
 }
 const acts = $('#acts');
 function info(el) {                               // Infobereich neben dem Bild
+  if (cine && cur) el = { dataset: { c: cur.ch.num } };
   const c = byNum(+el.dataset.c), s = el.dataset.s ? +el.dataset.s : blockAt(c, Date.now()).s, b = blockAt(c, s + 1), now = Date.now(), live = b.s <= now && b.e > now, air = live ? (x => x.ad || x.part > 0 || x.parts > 1 ? { ...b.list[0], s: b.s, e: b.e } : x)(onAir(c, now)) : b.list[0];
   const sk = live && cur && cur.ch === c && cur.sk ? cur : null, air2 = sk ? { it: cur.it } : air, key = c.num + ':' + (sk ? keyOf(cur.it) : air.s); const I = $('#info'); I.style.setProperty('--h', c.hue);
   if (I.dataset.k !== key) { I.dataset.k = key; if (!calm && !S.eco) { $('#what').getAnimations().forEach(a => a.cancel()); $('#what').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
-    $('#what').innerHTML = `<p class="who">${badge(c)}<span>${c.num}</span> ${esc(c.name)}${cur && cur.ch === c ? '<span class="see" hidden><i></i><span></span></span>' : ''}</p><h2>${esc(air2.it.t)}</h2><p class="when">${sk ? `Skipped ahead, ${dur(cur.it.d)}` : live ? `<span class="wide">Since ${hm(air.s)}, </span>${dur(air.e - now)} left` : `${new Date(b.s).toDateString() === new Date().toDateString() ? 'Today' : 'Tomorrow'} at ${hm(b.s)}, ${dur(b.e - b.s)}`}${air2.it.y ? `, from ${air2.it.y}` : ''}${air2.it.a ? '' : ', no sound'}${c.group !== 'own' && LANGS[air2.it.lg] && air2.it.lg !== 'x' ? `<span class="fl">${flag(air2.it.lg)}<span class="wide">${LANGS[air2.it.lg]}</span></span>` : ''}</p><i class="bar"><i style="transform:scaleX(${sk ? 0 : live ? clamp((now - air.s) / (air.e - air.s), 0, 1) : 0})"></i></i><p class="desc">${esc(c.desc)}${!sk && b.list.length > 1 ? ` Also in this block: ${b.list.slice(1, 4).map(x => esc(x.it.t)).join(', ')}${b.list.length > 4 ? ' and more.' : '.'}` : ''}</p>` }
+    $('#what').innerHTML = `<p class="who">${badge(c)}<span class="nm">${c.num}&ensp;${esc(c.name)}</span>${cur && cur.ch === c ? '<span class="see" hidden><i></i><span></span></span>' : ''}</p><h2>${esc(air2.it.t)}</h2><p class="when">${sk ? `Skipped ahead, ${dur(cur.it.d)}` : live ? `<span class="wide">Since ${hm(air.s)}, </span>${dur(air.e - now)} left` : `${new Date(b.s).toDateString() === new Date().toDateString() ? 'Today' : 'Tomorrow'} at ${hm(b.s)}, ${dur(b.e - b.s)}`}${air2.it.y ? `, from ${air2.it.y}` : ''}${air2.it.a ? '' : ', no sound'}${c.group !== 'own' && LANGS[air2.it.lg] && air2.it.lg !== 'x' ? `<span class="fl">${flag(air2.it.lg)}<span class="wide">${LANGS[air2.it.lg]}</span></span>` : ''}</p><i class="bar"><i style="transform:scaleX(${sk ? 0 : live ? clamp((now - air.s) / (air.e - air.s), 0, 1) : 0})"></i></i><p class="desc">${esc(c.desc)}${!sk && b.list.length > 1 ? ` Also in this block: ${b.list.slice(1, 4).map(x => esc(x.it.t)).join(', ')}${b.list.length > 4 ? ' and more.' : '.'}` : ''}</p>` }
   paintSeen(); const on = cur && cur.ch === c; acts.dataset.c = c.num; acts.dataset.s = b.s; $('[data-act=watch]', acts).innerHTML = live ? ico(on ? 'full' : 'play') + `<span>${on ? 'Full screen' : 'Tune in'}</span>` : ico('bell') + `<span>${remind.some(r => r.n === c.num && r.s === b.s) ? 'Cancel reminder' : 'Remind me'}</span>`; $('[data-act=begin]', acts).hidden = false; $('[data-act=fav]', acts).classList.toggle('on', favs.has(c.num)); $('[data-act=edit]', acts).hidden = c.group !== 'own';
   const nx = live ? nextUp(c) : { b: blockAt(c, b.e + 1), i: 0 }; $('#nText').textContent = 'Next: ' + (live ? nextName(c) : nx.b.list[nx.i].it.t); $('#nextRow [data-act=skip]').hidden = !live || c.uniq < 2 && c.items[0].k !== 'ytl'; $('#nextRow [data-act=live]').hidden = !(on && cur.sk);
 }
@@ -378,6 +380,7 @@ const A = {
   own() { openOwn() }, edit() { openOwn(+acts.dataset.c) },
   log() { sheet(null); sheet('log') }, logcopy() { logCopy() }, logshare() { logShare() }, logclear() { LOG.length = 0; log('start', 'log cleared'); $('#logBox').value = logText(); snd('ok'); paintLog() },
   search() { sheet('search') }, settings() { sheet('settings') }, close() { sheet(null) },
+  layout() { S.lay = cine ? 'time' : 'big'; save(); view = viewTo = nowView(); $('#jump').classList.remove('show'); build(true); fit(true); requestAnimationFrame(() => fit()); $('#info').dataset.k = ''; focusRow(cur.ch.num); info({ dataset: { c: cur.ch.num } }); snd('ok') },
   theme(b) { setTheme({ glas: 'aero', aero: 'fantasy', fantasy: 'glas' }[S.theme], b) },
   jump() { view = viewTo = nowView(); build(true); focusRow(cur.ch.num); $('#jump').classList.remove('show') }
 };
@@ -392,13 +395,15 @@ function focusRow(n, quiet = true) { const r = fill(rows.find(x => +x.dataset.n 
 document.addEventListener('click', e => {
   const b = e.target.closest('button,a,[data-act]'); if (!b) return;
   if (b.dataset.act) { A[b.dataset.act](b); return }
-  if (b.dataset.g) { group = b.dataset.g; store.set('group', group); $$('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); build(); snd('ok'); if (!calm) rows.slice(0, 9).forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' })); return }
+  if (b.dataset.g && cine && !$('#chips').classList.contains('open') && b.dataset.g === group) { $('#chips').classList.add('open'); snd('move'); return }
+  if (b.dataset.g) { $('#chips').classList.remove('open'); group = b.dataset.g; store.set('group', group); $$('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); build(); snd('ok'); if (!calm) rows.slice(0, 9).forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' })); return }
   if (b.classList.contains('seg') || b.classList.contains('chan')) { if (e.detail) kbd = false; pick(b, true); choose(byNum(+b.dataset.c), +b.dataset.s || 0) }
   if (b.dataset.lang) { pickLang(b.dataset.lang); return }
   if (b.dataset.theme) setTheme(b.dataset.theme, b);
   if (b.dataset.opt) { S[b.dataset.opt] = !S[b.dataset.opt]; save(); applyS(); if (b.dataset.opt === 'react') rxSet(); if (b.dataset.opt === 'noads') window.MTV?.adblock?.(S.noads); if (b.dataset.opt === 'warm') { warmBad = 0; S.warm ? warmSoon(300) : cool() } if (b.dataset.opt === 'breaks') { mount(); build(true); if (cur.ad) setCur(byNum(cur.ch.num), { fast: true }); else cur.ch = byNum(cur.ch.num) || CH[0] } snd('ok') }
   if (b.dataset.hit) { const [n, i] = b.dataset.hit.split(':').map(Number), c = byNum(n); sheet(null); setCur(c, { item: c.items[i], fast: true }); setFull(true) }
 });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#chips')) $('#chips').classList.remove('open') });
 rowsEl.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('.seg,.chan'); if (b && b !== sel) { kbd = false; sel?.classList.remove('sel'); sel = b; b.classList.add('sel'); info(b) } });
 
 /* ---------- Tastatur und Fernbedienung ---------- */
@@ -414,10 +419,10 @@ function gridMove(dir, by = 1) {
   const row = sel.closest('.row'), i = rows.indexOf(row);
   if (dir === 'U' || dir === 'D') {
     const n = fill(dir === 'D' ? i === rows.length - 1 ? null : rows[Math.min(rows.length - 1, i + by)] : i ? rows[Math.max(0, i - by)] : null); if (!n) { if (dir === 'U') pick($('.chip[aria-pressed=true]')); return }
-    if (compact) return pick($('.seg', n)); if (sel.classList.contains('chan')) return pick($('.chan', n));
+    if (lst) return pick($('.seg', n)); if (sel.classList.contains('chan')) return pick($('.chan', n));
     const t = clamp(Math.max(+sel.dataset.s, viewTo) + MIN, Math.min(Date.now(), viewTo + VIS * .8 * MIN), 9e15), S2 = $$('.seg', n); return pick(S2.filter(x => +x.dataset.s <= t).pop() || S2[0])
   }
-  if (compact) return; let n;
+  if (cine && dir === 'L') return pick($('#acts .main')); if (lst) return; let n;
   if (dir === 'L') { if (sel.classList.contains('chan')) return; n = sel.previousElementSibling; if (!n || n.classList.contains('past') || sel.classList.contains('now')) { return pick($('.chan', row)) } }
   else n = sel.classList.contains('chan') ? $('.seg.now', row) || $('.seg:not(.past)', row) : sel.nextElementSibling;
   if (!n) return; pick(n); const s = +n.dataset.s; if (s > viewTo + VIS * .62 * MIN || s < viewTo) shift(Math.floor((s - 12 * MIN) / HALF) * HALF)
@@ -434,7 +439,7 @@ addEventListener('keydown', e => {
   if (k === 'PageDown' || k === 'ChannelDown') { e.preventDefault(); return full ? nav('zap', -1) : (setCur(CH[(cur.ch.i - 1 + CH.length) % CH.length]), hiss(), focusRow(cur.ch.num)) }
   if (k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || (k === ' ' && full)) { e.preventDefault(); return pauseToggle() }
   if (k === 'MediaTrackNext') return A.skip(); if (k === 'MediaFastForward') return seek(pTime() + 30); if (k === 'MediaRewind') return seek(pTime() - 30);
-  const L = k.toLowerCase(); const M = { m: 'mute', f: 'fav', l: 'live', s: 'sleep', '/': 'search', t: 'theme', v: 'begin', z: 'random', c: 'look', n: 'skip', g: full ? 'guide' : 'full' }; if (M[L]) { e.preventDefault(); return A[M[L]]($(`[data-act=${M[L]}]`)) }
+  const L = k.toLowerCase(); const M = { m: 'mute', f: 'fav', l: 'live', s: 'sleep', '/': 'search', t: 'theme', v: 'begin', z: 'random', c: 'look', b: 'layout', n: 'skip', g: full ? 'guide' : 'full' }; if (M[L]) { e.preventDefault(); return A[M[L]]($(`[data-act=${M[L]}]`)) }
   if (full) {
     const inO = $('#osd').contains(document.activeElement) && document.body.classList.contains('osd');
     if (inO) { if (d === 'L' || d === 'R') { e.preventDefault(); spatial(d, $('#osd')); osd(true) } else if (d) { e.preventDefault(); document.activeElement.blur(); sel = null; nav('zap', d === 'U' ? 1 : -1, e.repeat) } else if (k === 'Enter') osd(true); return }
@@ -521,7 +526,7 @@ function setTheme(n, b) {
 let pt = 0; function loop(t) {
   const dt = Math.min(.05, (t - pt) / 1000 || .016); pt = t; glideTick(dt); if (nOn) drawNoise(t); drawAmbi(t);
   if (scrollTo != null) { const d = scrollTo - grid.scrollTop; if (Math.abs(d) < 1) { grid.scrollTop = scrollTo; scrollTo = null } else grid.scrollTop += Math.sign(d) * Math.max(1, Math.abs(d) * Math.min(1, dt * 15)) }
-  if (!compact && view !== viewTo) { view = viewTo; place() }
+  if (!lst && view !== viewTo) { view = viewTo; place() }
   if (S.eco && full && !nOn) setTimeout(() => requestAnimationFrame(loop), 300); else requestAnimationFrame(loop)
 }
 let minute = 0; function tick() {
